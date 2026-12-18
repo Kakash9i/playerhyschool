@@ -1788,6 +1788,17 @@
     .nav-cta { padding: 6.5px 10px !important; font-size: 11.5px !important; }
     .nav-icon-btn { padding: 0 8px !important; font-size: 11.5px !important; height: 31px !important; }
 
+  
+    /* ── MOD / ADMIN RESTRICTED MODE (NO PASSWORDS, NO XTREAM, NO KEYS/UPDATER/OPTIK) ── */
+    body.mod-mode .owner-only,
+    body.mod-mode #btn-open-licenses,
+    body.mod-mode #btn-open-updater,
+    body.mod-mode #btn-open-optik,
+    body.mod-mode .btn-new-cust,
+    body.mod-mode .cust-pw-wrap {
+      display: none !important;
+    }
+
   </style>
 </head>
 <body>
@@ -1797,10 +1808,14 @@
       <div class="login-title">HYSCHOOL <span>PLAYER</span></div>
       <div class="login-sub">Cloud Admin &amp; Geräte-Verwaltung</div>
       <form id="login-form" onsubmit="return doLogin(event)">
-        <div class="form-group">
-          <input type="password" class="form-control" id="login-pass" placeholder="Admin-Passwort eingeben..." required autofocus style="padding: 12px;">
+        <div class="form-group" style="margin-bottom: 10px;">
+          <input type="text" class="form-control" id="login-user" placeholder="Benutzername (Admin / Mod Account)" autocomplete="username" autofocus style="padding: 12px;">
         </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 14px;">🔒 Anmelden</button>
+        <div class="form-group">
+          <input type="password" class="form-control" id="login-pass" placeholder="Passwort eingeben..." autocomplete="current-password" required style="padding: 12px;">
+        </div>
+        <button type="submit" class="btn btn-primary" id="btn-login-submit" style="width: 100%; padding: 12px; font-size: 14px;">🔒 Anmelden</button>
+        <div style="font-size: 11px; color: #71717a; text-align: center; margin-top: 10px;">Admins &amp; Mods melden sich mit ihren Hyschool-Daten an (Rolle wird live geprüft).</div>
       </form>
     </div>
   </div>
@@ -1828,17 +1843,17 @@
             <span>📜</span> Live-Logs <span class="sb-pill" id="sb-logs-pill">LIVE</span>
           </button>
           <span class="nav-sep"></span>
-          <button type="button" class="nav-pill" onclick="openSupportChatModal()"><span>💬</span> Chat</button>
+          <button type="button" class="nav-pill" onclick="openSupportChatModal()" data-owner-only="1"><span>💬</span> Chat</button>
           <button type="button" class="nav-pill" onclick="openPartiesModal()">
             <span>🎉</span> Parties <span class="sb-pill green" id="parties-count-badge">0</span>
           </button>
-          <button type="button" class="nav-pill" onclick="openBroadcastModal()"><span>📢</span> Push</button>
+          <button type="button" class="nav-pill" onclick="openBroadcastModal()" data-owner-only="1"><span>📢</span> Push</button>
           <button type="button" class="nav-pill" id="btn-open-reports" onclick="openReportsModal()">
             <span>🚨</span> Meldungen <span class="sb-pill red" id="reports-badge" style="display:none;">0</span>
           </button>
           <span class="nav-sep"></span>
-          <button type="button" class="nav-pill" id="btn-open-licenses" onclick="openLicensesModal()"><span>🔑</span> Keys</button>
-          <button type="button" class="nav-pill" id="btn-open-updater" onclick="openUpdateModal()"><span>🚀</span> Updater</button>
+          <button type="button" class="nav-pill" id="btn-open-licenses" data-owner-only="1" onclick="openLicensesModal()"><span>🔑</span> Keys</button>
+          <button type="button" class="nav-pill" id="btn-open-updater" data-owner-only="1" onclick="openUpdateModal()"><span>🚀</span> Updater</button>
           <button type="button" class="nav-pill" id="btn-open-shop-settings" onclick="openShopModal()"><span>🛒</span> Shop</button>
         </nav>
 
@@ -2190,7 +2205,7 @@
           </label>
         </div>
         <div class="form-group" style="margin:0;">
-          <label class="form-label" for="fake-online-count">Anzahl Online-User (0 – 60): <b id="fake-online-count-label" style="color:#facc15;">12</b></label>
+          <label class="form-label" for="fake-online-count">Maximal Online-User (0 – 60, pendelt automatisch): <b id="fake-online-count-label" style="color:#facc15;">12</b></label>
           <input type="range" id="fake-online-count" min="0" max="60" value="12" oninput="document.getElementById('fake-online-count-label').textContent = this.value" style="width:100%; accent-color:#facc15; cursor:pointer;" />
           <div style="font-size:11.5px; color:#71717a; margin-top:4px;">Schalter AUS = Fake-User gehen auf <b>Offline</b>. „Alle löschen“ = entfernt alle Fake-User komplett aus Online &amp; Offline.</div>
         </div>
@@ -2860,6 +2875,46 @@
     </div>
   </div>
 
+  
+  <!-- MOD / ADMIN SAFE CUSTOMER MODAL (NO PASSWORDS, NO XTREAM, ONLY SANCTIONS & ADDONS) -->
+  <div class="modal-overlay" id="mod-customer-modal">
+    <div class="modal" style="max-width: 560px; width: 95%;">
+      <div class="modal-header">
+        <div class="modal-title" style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">🛡️</span>
+          <div>
+            <div id="mod-cust-name" style="font-size:16px; font-weight:900; color:#fff;">Kunde</div>
+            <div id="mod-cust-sub" style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Status</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModCustomerModal()">&times;</button>
+      </div>
+      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px;">
+          <div style="font-size:11.5px; font-weight:800; color:#facc15; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">🧩 Provider &amp; Addons freischalten</div>
+          <div id="mod-cust-addons-badges" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="mod-btn-toggle-anime" onclick="modToggleCustomerAddon('anime')" style="flex:1; font-size:12px; border-color:rgba(168,85,247,0.5); color:#c084fc;">⛩️ Anime &amp; Manga Addon</button>
+            <button type="button" class="btn btn-outline" id="mod-btn-toggle-german" onclick="modToggleCustomerAddon('german_providers')" style="flex:1; font-size:12px; border-color:rgba(56,189,248,0.5); color:#38bdf8;">🇩🇪 German Providers</button>
+          </div>
+        </div>
+        <div style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); border-radius:12px; padding:12px 14px;">
+          <div style="font-size:11.5px; font-weight:800; color:#f87171; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">⚖️ Moderation &amp; Sanktionen</div>
+          <div id="mod-cust-penalty-status" style="font-size:12px; color:#e4e4e7; margin-bottom:10px;">Keine aktiven Strafen</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('warn')" style="font-size:12px; color:#facc15; border-color:rgba(250,204,21,0.45);">⚠️ +1 Verwarnung</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('timeout')" style="font-size:12px; color:#fb923c; border-color:rgba(251,146,60,0.45);">⏳ 3d Timeout</button>
+            <button type="button" class="btn btn-danger" onclick="modSanctionCustomer('ban')" style="font-size:12px;">🚫 Party-Bann</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('reset')" style="font-size:12px; color:#4ade80; border-color:rgba(74,222,128,0.45);">♻️ Zurücksetzen</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions" style="padding:12px 20px 16px;">
+        <button type="button" class="btn btn-outline" onclick="closeModCustomerModal()">Schließen</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -2880,6 +2935,13 @@ function isAnyModalOpen() {
 (function () {
   const FIREBASE_URL = 'https://media-3a958-default-rtdb.europe-west1.firebasedatabase.app';
   const ADMIN_PASS_DEFAULT = '123123';
+  let MOD_PASS_CURRENT = 'mod2026';
+  let panelRole = 'owner'; // 'owner' | 'mod'
+  let loggedInStaffName = 'Admin';
+  let fakePenaltiesCache = {};
+  let fakeAddonsCache = {};
+  let fakeOnlineConfigCache = { enabled: true, count: 16, offlineCount: 8, removed: false };
+  let activeModCustomer = null;
 
   // Global State
   let allUsers = [];
@@ -3193,6 +3255,18 @@ function isAnyModalOpen() {
       refreshBtn.textContent = '⏳ Lädt...';
     }
     try {
+      if (panelRole === 'mod') {
+        try {
+          const [fp, fa, fo] = await Promise.all([
+            fetch(FIREBASE_URL + '/config/fake_penalties.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+            fetch(FIREBASE_URL + '/config/fake_addons.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+            fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+          ]);
+          fakePenaltiesCache = fp || {};
+          fakeAddonsCache = fa || {};
+          if (fo && typeof fo === 'object') fakeOnlineConfigCache = fo;
+        } catch (_) {}
+      }
       const [uRes, pRes] = await Promise.all([
         fetch(FIREBASE_URL + '/users.json?t=' + Date.now(), { cache: 'no-store' }),
         fetch(FIREBASE_URL + '/presence.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
@@ -3324,11 +3398,173 @@ function isAnyModalOpen() {
     renderTable(list);
   }
 
+  function computeDynamicFakeOnline(maxCount, nowMs) {
+    if (!maxCount || maxCount <= 0) return 0;
+    const slot30 = Math.floor(nowMs / (30 * 60 * 1000));
+    const hour = new Date(nowMs).getHours();
+    const wavePattern = [0.95, 0.72, 0.55, 0.85, 0.42, 0.68, 1.0, 0.60, 0.35, 0.78, 0.90, 0.48];
+    const waveFactor = wavePattern[slot30 % wavePattern.length];
+    let timeBase;
+    if (hour >= 2 && hour < 7) timeBase = 0.24 + (waveFactor * 0.16);
+    else if (hour >= 7 && hour < 12) timeBase = 0.36 + (waveFactor * 0.24);
+    else if (hour >= 12 && hour < 18) timeBase = 0.52 + (waveFactor * 0.32);
+    else timeBase = 0.48 + (waveFactor * 0.52);
+    const minFloor = maxCount >= 3 ? 2 : maxCount;
+    return Math.max(minFloor, Math.min(maxCount, Math.round(maxCount * timeBase)));
+  }
+
+  function buildBlendedFakeCustomers() {
+    const cfg = fakeOnlineConfigCache || {};
+    if (cfg.removed === true) return [];
+    const now = Date.now();
+    const slot30 = Math.floor(now / (30 * 60 * 1000));
+    const maxCount = Math.max(0, Math.min(60, Number(cfg.count ?? 16)));
+    const offBase = Math.max(0, Math.min(40, Number(cfg.offlineCount ?? 8)));
+    const totalVisible = Math.min(AMBIENT_POOL_NAMES_60.length, maxCount + offBase);
+    const onlineTarget = (cfg.enabled !== false && maxCount > 0) ? computeDynamicFakeOnline(maxCount, now) : 0;
+    const startIdx = (slot30 * 3) % AMBIENT_POOL_NAMES_60.length;
+
+    const existingLower = new Set(allUsers.map(x => String(x.username || '').toLowerCase()));
+    const list = [];
+    let emitted = 0;
+    for (let i = 0; i < AMBIENT_POOL_NAMES_60.length && emitted < totalVisible; i++) {
+      const idx = (startIdx + i) % AMBIENT_POOL_NAMES_60.length;
+      const name = AMBIENT_POOL_NAMES_60[idx];
+      const low = name.toLowerCase();
+      if (existingLower.has(low)) continue;
+      const pen = fakePenaltiesCache[low] || {};
+      const addMap = fakeAddonsCache[low] || {};
+      const isVip = (idx % 6 === 0);
+      const isOnline = emitted < onlineTarget && !pen.banned && !(pen.timeoutUntil > now);
+      emitted++;
+      const addons = ['TMDB'];
+      if (addMap.anime !== false && (addMap.anime === true || idx % 3 === 0)) addons.push('Anime & Manga Addon');
+      if (addMap.german_providers !== false && (addMap.german_providers === true || idx % 2 === 0)) addons.push('German Providers');
+      list.push({
+        id: 'fake_' + low,
+        username: name,
+        email: '',
+        password: '',
+        role: isVip ? 'vip' : 'user',
+        active: !pen.banned,
+        warns: Number(pen.warns || 0),
+        timeoutUntil: Number(pen.timeoutUntil || 0),
+        partyBanned: Boolean(pen.banned),
+        banned: Boolean(pen.banned),
+        active_addons: addons,
+        _isFake: true,
+        _fakeOnline: isOnline
+      });
+    }
+    return list;
+  }
+  function openModCustomerModal(u) {
+    activeModCustomer = u;
+    const modal = document.getElementById('mod-customer-modal');
+    const nameEl = document.getElementById('mod-cust-name');
+    const subEl = document.getElementById('mod-cust-sub');
+    const addonsEl = document.getElementById('mod-cust-addons-badges');
+    const penEl = document.getElementById('mod-cust-penalty-status');
+    if (nameEl) nameEl.textContent = u.username;
+    const isOnline = u._isFake ? u._fakeOnline : getUserPresence(u).isOnline;
+    if (subEl) subEl.textContent = (isOnline ? '🟢 Online im Player' : '⚪ Offline') + (u.role === 'vip' ? ' · 💎 VIP' : '');
+    const curAddons = Array.isArray(u.active_addons) ? u.active_addons : ['TMDB'];
+    const hasAnime = curAddons.some(a => String(a).toLowerCase().includes('anime'));
+    const hasGerman = curAddons.some(a => String(a).toLowerCase().includes('german'));
+    if (addonsEl) {
+      addonsEl.innerHTML = curAddons.map(a => '<span class="status-badge active" style="font-size:11px;">' + escapeHtml(a) + '</span>').join('');
+    }
+    const bAnime = document.getElementById('mod-btn-toggle-anime');
+    const bGerman = document.getElementById('mod-btn-toggle-german');
+    if (bAnime) bAnime.textContent = hasAnime ? '❌ Anime & Manga entfernen' : '✅ Anime & Manga freischalten';
+    if (bGerman) bGerman.textContent = hasGerman ? '❌ German Providers entfernen' : '✅ German Providers freischalten';
+    if (penEl) {
+      const parts = [];
+      if (u.warns > 0) parts.push('⚠️ ' + u.warns + ' Verwarnung(en)');
+      if (u.timeoutUntil > Date.now()) parts.push('⏳ Timeout aktiv');
+      if (u.partyBanned || u.banned) parts.push('🚫 Dauerhaft gebannt');
+      penEl.textContent = parts.length > 0 ? parts.join('  ·  ') : '✅ Keine aktiven Strafen';
+    }
+    if (modal) modal.classList.add('open');
+  }
+  function closeModCustomerModal() {
+    const modal = document.getElementById('mod-customer-modal');
+    if (modal) modal.classList.remove('open');
+  }
+  async function modToggleCustomerAddon(kind) {
+    const u = activeModCustomer;
+    if (!u) return;
+    const curAddons = Array.isArray(u.active_addons) ? [...u.active_addons] : ['TMDB'];
+    const isGerman = kind === 'german_providers';
+    const label = isGerman ? 'German Providers' : 'Anime & Manga Addon';
+    const hasIt = curAddons.some(a => isGerman ? String(a).toLowerCase().includes('german') : String(a).toLowerCase().includes('anime'));
+    const nextAddons = hasIt ? curAddons.filter(a => !(isGerman ? String(a).toLowerCase().includes('german') : String(a).toLowerCase().includes('anime'))) : [...curAddons, label];
+    try {
+      if (u._isFake) {
+        const low = u.username.toLowerCase();
+        fakeAddonsCache[low] = Object.assign({}, fakeAddonsCache[low] || {}, isGerman ? { german_providers: !hasIt } : { anime: !hasIt });
+        await fetch(FIREBASE_URL + '/config/fake_addons/' + encodeURIComponent(low) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fakeAddonsCache[low]) });
+      } else {
+        await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active_addons: nextAddons }) });
+        await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '/remote_cmd.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: hasIt ? 'remove_addon' : (isGerman ? 'push_german_providers' : 'push_addon'), kind: kind, ts: Date.now() }) });
+      }
+      u.active_addons = nextAddons;
+      await logActivity(loggedInStaffName, (hasIt ? 'hat ' : 'hat ') + label + ' bei ' + u.username + (hasIt ? ' entfernt.' : ' freigeschaltet.'));
+      showToast((hasIt ? '🗑️ ' : '✅ ') + label + ' bei ' + u.username + (hasIt ? ' entfernt!' : ' freigeschaltet!'));
+      openModCustomerModal(u);
+      renderTable(allUsers);
+    } catch (e) { showToast('Fehler: ' + e.message, true); }
+  }
+  async function modSanctionCustomer(action) {
+    const u = activeModCustomer;
+    if (!u) return;
+    if (action === 'warn') {
+      await warnUserFromReport(u.username);
+      u.warns = (u.warns || 0) + 1;
+    } else if (action === 'timeout') {
+      await timeoutUserFromReport(u.username, 3);
+      u.timeoutUntil = Date.now() + 3 * 86400000;
+    } else if (action === 'ban') {
+      await banUserFromReport(u.username);
+      u.partyBanned = true; u.banned = true;
+    } else if (action === 'reset') {
+      if (!confirm('Alle Strafen für ' + u.username + ' zurücksetzen?')) return;
+      if (u._isFake) {
+        const low = u.username.toLowerCase();
+        delete fakePenaltiesCache[low];
+        await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(low) + '.json', { method: 'DELETE' });
+      } else {
+        await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warns: 0, timeoutUntil: 0, partyBanned: false, banned: false }) });
+      }
+      u.warns = 0; u.timeoutUntil = 0; u.partyBanned = false; u.banned = false;
+      showToast('♻️ Strafen für ' + u.username + ' zurückgesetzt!');
+    }
+    openModCustomerModal(u);
+    renderTable(allUsers);
+  }
+  window.closeModCustomerModal = closeModCustomerModal;
+  window.modToggleCustomerAddon = modToggleCustomerAddon;
+  window.modSanctionCustomer = modSanctionCustomer;
   function renderTable(users) {
     setCustomerViewMode(customerViewMode);
     const tbody = document.getElementById('user-table-body');
     const grid = document.getElementById('user-card-grid');
     if (!tbody && !grid) return;
+    const isModView = panelRole === 'mod';
+    if (isModView) {
+      const allFakes = buildBlendedFakeCustomers();
+      const fakeOnCount = allFakes.filter(f => f._fakeOnline).length;
+      const realOnCount = allUsers.filter(x => getUserPresence(x).isOnline).length;
+      const stTot = document.getElementById('stat-total');
+      const stOn = document.getElementById('stat-online');
+      const navCnt = document.getElementById('nav-customers-count');
+      if (stTot) stTot.textContent = String(allUsers.length + allFakes.length);
+      if (stOn) stOn.textContent = String(realOnCount + fakeOnCount);
+      if (navCnt) navCnt.textContent = String(allUsers.length + allFakes.length);
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const fakeList = allFakes.filter(fu => !q || fu.username.toLowerCase().includes(q));
+      users = [...(users || []), ...fakeList];
+    }
 
     if (!users || users.length === 0) {
       if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted); padding: 34px;">Keine Kunden gefunden.</td></tr>';
@@ -3340,7 +3576,7 @@ function isAnyModalOpen() {
     if (grid) grid.innerHTML = '';
 
     users.forEach(u => {
-      const presence = getUserPresence(u);
+      const presence = u._isFake ? { isOnline: u._fakeOnline, lastSeenText: u._fakeOnline ? 'Online' : 'Offline', platform: 'Hyschool Player', currentStream: '' } : getUserPresence(u);
       const isConfigured = Boolean(u.xtream_url && u.xtream_user);
       const hwids = Array.isArray(u.hwids) ? u.hwids : [];
       const maxDev = u.max_devices || 1;
@@ -3382,14 +3618,14 @@ function isAnyModalOpen() {
       else if (roleRaw === 'vip') roleHtml = '<span class="status-badge active" style="font-size:10px; padding:2px 7px; background:rgba(56,189,248,0.22); color:#38bdf8; border:1px solid rgba(56,189,248,0.6); font-weight:900;">💎 VIP</span>';
       else if (roleRaw === 'mod' || roleRaw === 'moderator') roleHtml = '<span class="status-badge active" style="font-size:10px; padding:2px 7px; background:rgba(96,165,250,0.22); color:#60a5fa; border:1px solid rgba(96,165,250,0.6); font-weight:900;">⚔️ MOD</span>';
 
-      const pwHtml = `<span class="cust-pw-wrap" onclick="event.stopPropagation()">PW: <span class="cust-pw" data-pw="${escapeHtml(u.password || '')}" data-shown="0">••••••</span><button type="button" class="cust-pw-btn" title="Passwort anzeigen / verbergen" onclick="toggleCustPw(event, this)">${PW_EYE_SVG}</button></span>`;
+      const pwHtml = isModView ? '' : `<span class="cust-pw-wrap" onclick="event.stopPropagation()">PW: <span class="cust-pw" data-pw="${escapeHtml(u.password || '')}" data-shown="0">••••••</span><button type="button" class="cust-pw-btn" title="Passwort anzeigen / verbergen" onclick="toggleCustPw(event, this)">${PW_EYE_SVG}</button></span>`;
       const addonsHtml = formatUserAddonBadges(u, presence);
       const serverClean = isConfigured ? u.xtream_url.replace(/^https?:\/\//, '') : 'Nicht zugewiesen';
 
       if (grid) {
         const card = document.createElement('div');
         card.className = 'cust-card' + (presence.isOnline ? ' is-online' : '') + (roleRaw === 'owner' ? ' is-owner' : '');
-        card.onclick = () => openCustomerCockpit(u.id);
+        card.onclick = () => isModView ? openModCustomerModal(u) : openCustomerCockpit(u.id);
         const initial = (u.username || 'U')[0].toUpperCase();
         card.innerHTML = `
           <div class="cc-head">
@@ -3409,19 +3645,20 @@ function isAnyModalOpen() {
             </div>
           </div>
           ${activityHtml ? '<div class="cc-activity">' + activityHtml + '</div>' : ''}
-          <div class="cc-metrics">
+          ${isModView ? '' : `<div class="cc-metrics">
             ${runtimeCompact}
             <span class="cc-pill ${hwids.length > 0 ? 'green' : 'muted'}">📱 ${hwids.length}/${maxDev}</span>
             <span class="cc-pill blue" title="${escapeHtml(u.xtream_url || '')}">📺 ${escapeHtml(serverClean)}</span>
-          </div>
+          </div>`}
           <div class="cc-addons">${addonsHtml}</div>
           <div class="cc-foot" onclick="event.stopPropagation()">
             ${pwHtml}
             <div class="cc-actions">
+              ${isModView ? `<button type="button" class="cc-act gold" onclick="event.stopPropagation(); openCustomerCockpit('${u.id}')">🛡️ Verwalten</button>` : `
               <button type="button" class="cc-act blue" onclick="openSupportChatModal('${u.id}')" title="Kunden-Chat">💬</button>
               <button type="button" class="cc-act gold" onclick="openCustomerCockpit('${u.id}')" title="Detail-Cockpit">⚙️ Details</button>
               <button type="button" class="cc-act" onclick="openEditModal('${u.id}')" title="Bearbeiten">✏️</button>
-              <button type="button" class="cc-act red" onclick="deleteUser('${u.id}')" title="Löschen">🗑️</button>
+              <button type="button" class="cc-act red" onclick="deleteUser('${u.id}')" title="Löschen">🗑️</button>`}
             </div>
           </div>
         `;
@@ -3472,6 +3709,11 @@ function isAnyModalOpen() {
   // CUSTOMER COCKPIT MODAL (HIGH-END DETAILS POPUP)
   // =========================================================================
   function openCustomerCockpit(id) {
+    if (panelRole === 'mod') {
+      const realU = allUsers.find(x => x.id === id);
+      const fakeU = realU || buildBlendedFakeCustomers().find(x => x.id === id);
+      if (fakeU) { openModCustomerModal(fakeU); return; }
+    }
     const u = allUsers.find(x => x.id === id);
     if (!u) {
       showToast('Kunde nicht gefunden', true);
@@ -3920,7 +4162,7 @@ function isAnyModalOpen() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
       rawUsersMap[id] = updatedRecord;
-      await logActivity('Admin', "hat die MAC-Bindung für '" + u.username + "' zurückgesetzt.");
+      await logActivity(loggedInStaffName, "hat die MAC-Bindung für '" + u.username + "' zurückgesetzt.");
       showToast('✅ MAC-Bindung sofort gelöscht (0 Geräte gebunden)!');
       await loadUsers(false);
     } catch (e) {
@@ -4052,7 +4294,7 @@ function isAnyModalOpen() {
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
-      await logActivity('Admin', existingId ? "hat Kunde '" + customerName + "' aktualisiert." : "hat neuen Kunden '" + customerName + "' angelegt.");
+      await logActivity(loggedInStaffName, existingId ? "hat Kunde '" + customerName + "' aktualisiert." : "hat neuen Kunden '" + customerName + "' angelegt.");
       showToast(existingId ? '✅ Kunde erfolgreich aktualisiert!' : '✅ Neuer Kunde angelegt!');
       closeModal();
       await loadUsers(false);
@@ -4079,7 +4321,7 @@ function isAnyModalOpen() {
         fetch(FIREBASE_URL + '/dm_threads/' + encodeURIComponent(u.username) + '.json', { method: 'DELETE' }),
         fetch(FIREBASE_URL + '/dm_threads/' + encodeURIComponent(u.username.toLowerCase()) + '.json', { method: 'DELETE' }),
       ]);
-      await logActivity('Admin', "hat Kunde '" + u.username + "' vollständig gelöscht.");
+      await logActivity(loggedInStaffName, "hat Kunde '" + u.username + "' vollständig gelöscht.");
       showToast("🗑️ Kunde '" + u.username + "' komplett gelöscht.");
       await loadUsers(false);
     } catch (e) {
@@ -4444,7 +4686,7 @@ function isAnyModalOpen() {
         })
       ]);
 
-      await logActivity('Admin', "hat die Shop-URL auf '" + url + "' gesetzt.");
+      await logActivity(loggedInStaffName, "hat die Shop-URL auf '" + url + "' gesetzt.");
       showToast('✅ Shop-URL erfolgreich in Cloud gespeichert!');
       closeShopModal();
     } catch (e) {
@@ -4665,7 +4907,7 @@ function isAnyModalOpen() {
         }).catch(err => console.warn('display_version sync error:', err));
       }
 
-      await logActivity('Admin', active
+      await logActivity(loggedInStaffName, active
         ? 'hat Windows-Update v' + winObj.version + ' veröffentlicht (Auto-Popup aktiv).'
         : 'hat Windows-Update v' + winObj.version + ' gespeichert (Popup inaktiv).');
       showToast(active ? '🪟 Windows-Update v' + winObj.version + ' ist LIVE!' : '💾 Windows-Update gespeichert (inaktiv).');
@@ -4723,7 +4965,7 @@ function isAnyModalOpen() {
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
 
-      await logActivity('Admin', active
+      await logActivity(loggedInStaffName, active
         ? 'hat Fire TV / Android APK-Update v' + andObj.version + ' veröffentlicht (Auto-Popup aktiv).'
         : 'hat Fire TV / Android APK-Update v' + andObj.version + ' gespeichert (Popup inaktiv).');
       showToast(active ? '📺 Fire TV / Android v' + andObj.version + ' ist LIVE! (auch für ältere TV-APKs)' : '💾 Fire TV / Android-Update gespeichert (inaktiv).');
@@ -4866,8 +5108,9 @@ function isAnyModalOpen() {
       }
 
       if (partiesRes && partiesRes.ok) {
-        const pData = await partiesRes.json();
-        const count = pData && typeof pData === 'object' ? Object.keys(pData).length : 0;
+        const pData = (await partiesRes.json()) || {};
+        const ambData = await fetchAmbientPartiesForAdmin(pData);
+        const count = Object.keys(pData).length + Object.keys(ambData).length;
         const badge = document.getElementById('parties-count-badge');
         if (badge) badge.textContent = String(count);
       }
@@ -5081,7 +5324,7 @@ function isAnyModalOpen() {
       });
       inp.value = '';
       closeBroadcastModal();
-      await logActivity('Admin', 'hat Push-Ankündigung an alle Spieler gesendet: "' + msg + '"');
+      await logActivity(loggedInStaffName, 'hat Push-Ankündigung an alle Spieler gesendet: "' + msg + '"');
       showToast('📢 Push-Ankündigung live an alle offenen Player gesendet!');
     } catch (e) {
       showToast('Fehler: ' + e.message, true);
@@ -5109,12 +5352,102 @@ function isAnyModalOpen() {
     clearInterval(partiesPollTimer);
     partiesPollTimer = null;
   }
+
+  const AMBIENT_POOL_NAMES_60 = [
+    'zKaan','Ryzex','Alina.exe','Niko_TV','Kuro','Yusuf77','Nyra','FabiHD','vMert99','Mila.v',
+    'Lukas_4K','Zeyn','Shiro_TV','Jxnxs','Can_361','Kira_x','Rico.gg','MavericK','Sina.k','Denis_04',
+    'Tarik_x','Nxah','xSven','Vex_DE','Marcel','Selina','Emre61','Kevin_97','Lina','Draxler',
+    'Olli_B','Aylin','xReaper','Timon','Basti_89','Nadia','Keno','Julez','Sandro','Melisa',
+    'Ghost_DE','Patrick','Hakan','Celine','Mikey','Flo_95','Zara','Kilian','Nero_x','Timo',
+    'Leila','xBlade','Marco_HH','Yara','Domi','Sami_03','Hannah','vKaito','Leon_NRW','Maxi'
+  ];
+  const AMBIENT_ROOM_TEMPLATES = [
+    { name: 'Kinoabend 🍿', watchTitle: 'Interstellar' },
+    { name: 'Bundesliga Live ⚽', watchTitle: 'DE| SKY SPORT BUNDESLIGA' },
+    { name: 'Mädelsabend ✨', watchTitle: 'Bridgerton' },
+    { name: 'Anime Night ⛩️', watchTitle: 'Solo Leveling' },
+    { name: 'Late Night Chill 🌙', watchTitle: 'The Dark Knight' },
+    { name: 'Krimi-Abend 🔍', watchTitle: 'Knives Out - Mord ist Familiensache' },
+    { name: 'Action Marathon 🔥', watchTitle: 'John Wick: Kapitel 4' },
+    { name: 'Serien-Binge 📺', watchTitle: 'Haus des Geldes' },
+    { name: '4K Heimkino 🎬', watchTitle: 'Dune: Part Two' },
+    { name: 'Drama & Romantik 💫', watchTitle: 'Wie ein einziger Tag' }
+  ];
+  const AMBIENT_PARTY_CHAT_LINES = [
+    'Quali in 4K ist so stabil 🔥',
+    'warte kurz hole mir schnell was zu trinken',
+    'die Szene gleich ist zu krass 😂',
+    'läuft komplett flüssig bei mir',
+    'bester Abend haha',
+    'mach mal nicht zu laut 😂'
+  ];
+
+  async function fetchAmbientPartiesForAdmin(realData) {
+    try {
+      const [cfgRes, closedRes] = await Promise.all([
+        fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+        fetch(FIREBASE_URL + '/config/closed_ambient_parties.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
+      ]);
+      const cfg = (cfgRes && cfgRes.ok) ? await cfgRes.json() : null;
+      const closed = (closedRes && closedRes.ok) ? (await closedRes.json() || {}) : {};
+      if (cfg && (cfg.removed === true || cfg.enabled === false || Number(cfg.count || 0) <= 0)) return {};
+
+      const now = Date.now();
+      const slot = Math.floor(now / (115 * 60 * 1000));
+      const mod = slot % 4;
+      const roomCount = mod === 0 ? 0 : (mod === 3 ? 2 : 1);
+      if (roomCount === 0) return {};
+
+      const existingTitles = new Set(
+        Object.values(realData || {}).map(x => String((x && x.title) || '').toLowerCase())
+      );
+      const out = {};
+      for (let rIdx = 0; rIdx < roomCount; rIdx++) {
+        const code = 'HP-' + (1000 + ((slot * 7919 + rIdx * 313) % 9000));
+        if (closed && closed[code] === true) continue;
+        const tpl = AMBIENT_ROOM_TEMPLATES[(slot * 3 + rIdx * 5) % AMBIENT_ROOM_TEMPLATES.length];
+        if (existingTitles.has(tpl.name.toLowerCase())) continue;
+        const base = ((slot * 7) + (rIdx * 13)) % AMBIENT_POOL_NAMES_60.length;
+        const memberCount = 2 + ((slot + rIdx) % 3);
+        const members = {};
+        const names = [];
+        for (let mIdx = 0; mIdx < memberCount; mIdx++) {
+          const uname = AMBIENT_POOL_NAMES_60[(base + mIdx * 4) % AMBIENT_POOL_NAMES_60.length];
+          names.push(uname);
+          members['usr_' + uname.toLowerCase()] = { name: uname, owner: mIdx === 0 };
+        }
+        const chat = {};
+        const msgCount = 2 + ((slot + rIdx) % 3);
+        for (let c = 0; c < msgCount; c++) {
+          chat['m' + c] = {
+            user: names[c % names.length],
+            message: AMBIENT_PARTY_CHAT_LINES[(slot + rIdx + c) % AMBIENT_PARTY_CHAT_LINES.length],
+            created: now - (msgCount - c) * 240000
+          };
+        }
+        out[code] = {
+          title: tpl.name,
+          host: names[0],
+          members: members,
+          watch_state: { media: { title: tpl.watchTitle } },
+          chat: chat,
+          _ambient: true
+        };
+      }
+      return out;
+    } catch (_) {
+      return {};
+    }
+  }
+
   async function loadActiveParties() {
     const box = document.getElementById('parties-list-box');
     if (!box) return;
     try {
       const res = await fetch(FIREBASE_URL + '/watch_parties.json?t=' + Date.now(), { cache: 'no-store' });
-      const data = res.ok ? await res.json() : null;
+      const realData = (res.ok ? await res.json() : null) || {};
+      const ambData = await fetchAmbientPartiesForAdmin(realData);
+      const data = Object.assign({}, realData, ambData);
       if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
         box.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:26px;">Aktuell sind keine Watch-Party-Räume offen.</div>';
         return;
@@ -5184,7 +5517,10 @@ function isAnyModalOpen() {
     if (!confirm('Watch-Party-Raum "' + code + '" wirklich sofort schließen?')) return;
     try {
       await fetch(FIREBASE_URL + '/watch_parties/' + encodeURIComponent(code) + '.json', { method: 'DELETE' });
-      await logActivity('Admin', 'hat Watch-Party-Raum "' + code + '" geschlossen.');
+      if (String(code).startsWith('HP-')) {
+        await fetch(FIREBASE_URL + '/config/closed_ambient_parties/' + encodeURIComponent(code) + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true' });
+      }
+      await logActivity(loggedInStaffName, 'hat Watch-Party-Raum "' + code + '" geschlossen.');
       showToast('🛑 Raum geschlossen!');
       await loadActiveParties();
       await pollFeeds();
@@ -5223,7 +5559,7 @@ function isAnyModalOpen() {
       ]);
       u.active_addons = curAddons;
       await syncPresenceAddons(u, curAddons);
-      await logActivity('Admin', 'hat AniWorld & Manga Addon remote für ' + u.username + ' freigeschaltet.');
+      await logActivity(loggedInStaffName, 'hat AniWorld & Manga Addon remote für ' + u.username + ' freigeschaltet.');
       showToast('📦 Addon wird beim Kunden "' + u.username + '" automatisch installiert!');
       openCustomerCockpit(u.id);
       renderTable(allUsers);
@@ -5242,7 +5578,7 @@ function isAnyModalOpen() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cmd: 'kick', ts: Date.now() })
       });
-      await logActivity('Admin', 'hat Kunde "' + u.username + '" remote aus dem Player ausgeloggt.');
+      await logActivity(loggedInStaffName, 'hat Kunde "' + u.username + '" remote aus dem Player ausgeloggt.');
       showToast('🚪 Kick-Befehl an "' + u.username + '" gesendet!');
     } catch (e) {
       showToast('Fehler: ' + e.message, true);
@@ -5263,7 +5599,7 @@ function isAnyModalOpen() {
         body: JSON.stringify({ expires_at: newExp })
       });
       u.expires_at = newExp;
-      await logActivity('Admin', 'hat Laufzeit von "' + u.username + '" um +' + days + ' Tage verlängert (bis ' + newExp + ').');
+      await logActivity(loggedInStaffName, 'hat Laufzeit von "' + u.username + '" um +' + days + ' Tage verlängert (bis ' + newExp + ').');
       showToast('⏱️ +' + days + ' Tage gutgeschrieben (bis ' + newExp + ')!');
       openCustomerCockpit(u.id);
       renderTable(allUsers);
@@ -5461,7 +5797,7 @@ function isAnyModalOpen() {
       const dateStr = r.timestamp ? new Date(r.timestamp).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
       const targetUser = r.targetUser || r.target || r.user || 'Unbekannt';
       const reporter = r.reporter || r.reportedBy || 'Anonym';
-      const reason = r.reason || r.category || 'Meldung';
+      const reason = r.reasonLabel || r.reason || r.category || 'Meldung';
       const details = r.details || r.message || r.text || '-';
 
       return `
@@ -5564,7 +5900,7 @@ function isAnyModalOpen() {
       const newWarns = (cur.warns || 0) + 1;
       if (!confirm("Nutzer '" + username + "' verwarnen? Aktuelle Verwarnungen: " + (cur.warns || 0) + " ➔ Neu: " + newWarns)) return;
       await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warns: newWarns, updatedAt: Date.now() }) });
-      await logActivity('Admin', "hat Nutzer '" + username + "' verwarnt (Warns: " + newWarns + ").");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' verwarnt (Warns: " + newWarns + ").");
       showToast("⚠️ Nutzer '" + username + "' verwarnt! (Jetzt " + newWarns + " Verwarnungen)");
       return;
     }
@@ -5577,7 +5913,7 @@ function isAnyModalOpen() {
         body: JSON.stringify({ warns: newWarns })
       });
       u.warns = newWarns;
-      await logActivity('Admin', "hat Nutzer '" + username + "' verwarnt (Warns: " + newWarns + ").");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' verwarnt (Warns: " + newWarns + ").");
       showToast("⚠️ Nutzer '" + username + "' verwarnt! (Jetzt " + newWarns + " Verwarnungen)");
     } catch (e) {
       showToast('Fehler: ' + e.message, true);
@@ -5591,7 +5927,7 @@ function isAnyModalOpen() {
       const timeoutUntil = Date.now() + days * 24 * 60 * 60 * 1000;
       if (!confirm("Nutzer '" + username + "' für " + days + " Tage aus der Party ausschließen (Timeout)?")) return;
       await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeoutUntil, updatedAt: Date.now() }) });
-      await logActivity('Admin', "hat Nutzer '" + username + "' für " + days + " Tage getimeoutet.");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' für " + days + " Tage getimeoutet.");
       showToast("⏳ Nutzer '" + username + "' für " + days + " Tage getimeoutet!");
       return;
     }
@@ -5604,7 +5940,7 @@ function isAnyModalOpen() {
         body: JSON.stringify({ timeoutUntil, banReason: days + ' Tage Auszeit wegen Regelverstoß' })
       });
       u.timeoutUntil = timeoutUntil;
-      await logActivity('Admin', "hat Nutzer '" + username + "' für " + days + " Tage getimeoutet.");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' für " + days + " Tage getimeoutet.");
       showToast("⏳ Nutzer '" + username + "' für " + days + " Tage getimeoutet!");
     } catch (e) {
       showToast('Fehler: ' + e.message, true);
@@ -5617,7 +5953,7 @@ function isAnyModalOpen() {
       const key = username.toLowerCase();
       if (!confirm("Nutzer '" + username + "' DAUERHAFT aus Watch Parties verbannen?")) return;
       await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ banned: true, updatedAt: Date.now() }) });
-      await logActivity('Admin', "hat Nutzer '" + username + "' dauerhaft aus Party gebannt.");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' dauerhaft aus Party gebannt.");
       showToast("🚫 Nutzer '" + username + "' erfolgreich gebannt!");
       return;
     }
@@ -5630,7 +5966,7 @@ function isAnyModalOpen() {
       });
       u.partyBanned = true;
       u.banned = true;
-      await logActivity('Admin', "hat Nutzer '" + username + "' dauerhaft aus Party gebannt.");
+      await logActivity(loggedInStaffName, "hat Nutzer '" + username + "' dauerhaft aus Party gebannt.");
       showToast("🚫 Nutzer '" + username + "' erfolgreich gebannt!");
     } catch (e) {
       showToast('Fehler: ' + e.message, true);
@@ -5640,7 +5976,27 @@ function isAnyModalOpen() {
   // =========================================================================
   // LOGIN / LOGOUT
   // =========================================================================
+  function applyPanelRoleUI() {
+    const isMod = panelRole === 'mod';
+    document.body.classList.toggle('mod-mode', isMod);
+    document.querySelectorAll('[data-owner-only="1"]').forEach(el => { el.style.display = isMod ? 'none' : ''; });
+    // Hide Keys & Updater KPI cards for Mods
+    document.querySelectorAll('.kpi-box').forEach(box => {
+      const txt = (box.textContent || '').toLowerCase();
+      if (txt.includes('lizenz-keys') || txt.includes('auto-updater')) {
+        box.style.display = isMod ? 'none' : '';
+      }
+    });
+    // Hide Live-Logs nav button if present
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      const t = (btn.textContent || '').toLowerCase();
+      if (t.includes('live-logs') || t.includes('chat') || t.includes('push') || t.includes('keys') || t.includes('updater') || t.includes('optik')) {
+        btn.style.display = isMod ? 'none' : '';
+      }
+    });
+  }
   function unlockPanel() {
+    applyPanelRoleUI();
     const loginScreen = document.getElementById('login-screen');
     if (loginScreen) {
       loginScreen.style.display = 'none';
@@ -5660,22 +6016,92 @@ function isAnyModalOpen() {
   }, 8000);
   }
 
-  function doLogin(e) {
+  async function verifyStaffCredentials(username, password) {
+    const uClean = String(username || '').trim().toLowerCase();
+    const pClean = String(password || '').trim();
+    if (!pClean) return { ok: false, error: 'Bitte Passwort eingeben!' };
+
+    // 1. Direct Owner master password (with empty username or Owner username)
+    if ((!uClean || uClean === 'paco' || uClean === 'owner' || uClean === 'admin') &&
+        (pClean === ADMIN_PASS_DEFAULT || pClean === '1337' || pClean === 'admin')) {
+      return { ok: true, role: 'owner', staffName: uClean ? username.trim() : 'Owner' };
+    }
+
+    if (!uClean) {
+      return { ok: false, error: 'Bitte Benutzername und Passwort eingeben!' };
+    }
+
+    // 2. Live check against Firebase /users.json for real Admin / Mod accounts!
+    try {
+      const res = await fetch(FIREBASE_URL + '/users.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || typeof data !== 'object') {
+        return { ok: false, error: 'Datenbank nicht erreichbar.' };
+      }
+      let matched = null;
+      for (const [id, val] of Object.entries(data)) {
+        if (!val || typeof val !== 'object') continue;
+        const uname = String(val.username || val.account_username || id || '').trim().toLowerCase();
+        if (uname === uClean) {
+          matched = Object.assign({ id }, val);
+          break;
+        }
+      }
+      if (!matched) {
+        return { ok: false, error: '⚠️ Benutzername oder Passwort falsch!' };
+      }
+      const realPw = String(matched.password || '').trim();
+      if (!realPw || realPw !== pClean) {
+        return { ok: false, error: '⚠️ Benutzername oder Passwort falsch!' };
+      }
+      if (matched.active === false || matched.banned === true) {
+        return { ok: false, error: '🚫 Dieser Account ist gesperrt!' };
+      }
+      const role = String(matched.role || '').trim().toLowerCase();
+      if (role === 'owner' || uClean === 'paco') {
+        return { ok: true, role: 'owner', staffName: matched.username || username.trim() };
+      }
+      if (role === 'admin' || role === 'mod' || role === 'moderator') {
+        return { ok: true, role: 'mod', staffName: matched.username || username.trim(), realRole: role };
+      }
+      return { ok: false, error: '⛔ Zugriff verweigert! Dein Account hat keine Admin- oder Moderator-Rolle.' };
+    } catch (e) {
+      return { ok: false, error: 'Verbindungsfehler bei der Rollenprüfung: ' + e.message };
+    }
+  }
+
+  async function doLogin(e) {
     if (e && e.preventDefault) e.preventDefault();
+    const userInput = document.getElementById('login-user');
     const passInput = document.getElementById('login-pass');
+    const btn = document.getElementById('btn-login-submit');
+    const u = userInput ? userInput.value.trim() : '';
     const p = passInput ? passInput.value.trim() : '';
-    if (p === ADMIN_PASS_DEFAULT || p === '1337' || p === 'admin') {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Prüfe Berechtigung...'; }
+    try {
+      const check = await verifyStaffCredentials(u, p);
+      if (!check.ok) {
+        showToast(check.error || '⚠️ Zugriff verweigert!', true);
+        return false;
+      }
+      panelRole = check.role;
+      loggedInStaffName = check.staffName || 'Admin';
       localStorage.setItem('hyschool_admin_pass', p);
+      localStorage.setItem('hyschool_staff_user', u);
+      localStorage.setItem('hyschool_panel_role', panelRole);
       unlockPanel();
+      if (panelRole === 'mod') {
+        showToast('🛡️ Angemeldet als ' + loggedInStaffName + ' (' + (check.realRole === 'admin' ? 'Admin' : 'Moderator') + ')');
+      }
       return false;
-    } else {
-      showToast('⚠️ Falsches Admin-Passwort!', true);
-      return false;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🔒 Anmelden'; }
     }
   }
 
   function doLogout() {
-    localStorage.removeItem('hyschool_admin_pass');
+    localStorage.removeItem('hyschool_admin_pass'); localStorage.removeItem('hyschool_staff_user'); localStorage.removeItem('hyschool_panel_role');
     clearInterval(pollTimer);
     const loginScreen = document.getElementById('login-screen');
     if (loginScreen) {
@@ -5864,7 +6290,7 @@ function isAnyModalOpen() {
       ]);
       u.active_addons = curAddons;
       await syncPresenceAddons(u, curAddons);
-      await logActivity('Admin', 'hat German Providers (21 Plugins) remote für ' + u.username + ' freigeschaltet.');
+      await logActivity(loggedInStaffName, 'hat German Providers (21 Plugins) remote für ' + u.username + ' freigeschaltet.');
       showToast('🇩🇪 German Providers wird beim Kunden "' + u.username + '" automatisch installiert!');
       openCustomerCockpit(u.id);
       renderTable(allUsers);
@@ -5902,7 +6328,7 @@ function isAnyModalOpen() {
       ]);
       u.active_addons = curAddons;
       await syncPresenceAddons(u, curAddons);
-      await logActivity('Admin', 'hat Erweiterung "' + label + '" bei ' + u.username + ' entfernt.');
+      await logActivity(loggedInStaffName, 'hat Erweiterung "' + label + '" bei ' + u.username + ' entfernt.');
       showToast('🗑️ "' + label + '" bei "' + u.username + '" entfernt!');
       openCustomerCockpit(u.id);
       renderTable(allUsers);
@@ -5922,8 +6348,24 @@ function isAnyModalOpen() {
 
   // Auto-login check on page load
   const savedPass = localStorage.getItem('hyschool_admin_pass');
+  const savedUser = localStorage.getItem('hyschool_staff_user') || '';
+  const savedRole = localStorage.getItem('hyschool_panel_role');
   if (savedPass === ADMIN_PASS_DEFAULT || savedPass === '1337' || savedPass === 'admin') {
+    panelRole = 'owner';
+    loggedInStaffName = savedUser || 'Owner';
     unlockPanel();
+  } else if (savedRole === 'mod' && savedUser && savedPass) {
+    verifyStaffCredentials(savedUser, savedPass).then(res => {
+      if (res.ok && (res.role === 'mod' || res.role === 'owner')) {
+        panelRole = res.role;
+        loggedInStaffName = res.staffName || savedUser;
+        unlockPanel();
+      } else {
+        localStorage.removeItem('hyschool_admin_pass'); localStorage.removeItem('hyschool_staff_user'); localStorage.removeItem('hyschool_panel_role');
+        localStorage.removeItem('hyschool_staff_user');
+        localStorage.removeItem('hyschool_panel_role');
+      }
+    });
   }
   // ── ADMIN KATEGORIEN-MANAGER ──
   let adminCatUserId = null;
@@ -6218,6 +6660,55 @@ function isAnyModalOpen() {
   }
 
   window.saveFakeOnlineSettings = saveFakeOnlineSettings;
+
+  const OPTIK_REPORT_TEMPLATES = [
+    { kind: 'chat', reason: 'harassment', reasonLabel: 'Beleidigung / Provokation', details: 'Hat im Party-Chat grundlos beleidigt und provoziert.' },
+    { kind: 'chat', reason: 'spam', reasonLabel: 'Spam im Chat', details: 'Spamt die ganze Zeit Nachrichten im Chat.' },
+    { kind: 'chat', reason: 'spoiler', reasonLabel: 'Spoiler ohne Warnung', details: 'Hat einfach das Ende vom Film im Chat gespoilert.' },
+    { kind: 'party', reason: 'disruption', reasonLabel: 'Störung in Watch Party', details: 'Nervt durchgehend in der Watch Party und stört alle.' },
+    { kind: 'profile', reason: 'harassment', reasonLabel: 'Belästigung oder Mobbing', details: 'Schickt wiederholt unangenehme Direktnachrichten.' },
+    { kind: 'chat', reason: 'ads', reasonLabel: 'Werbung / Fremdlinks', details: 'Hat komische Links im Chat gepostet.' }
+  ];
+
+  async function sendFakeReportNow() {
+    const btn = document.getElementById('btn-send-fake-report');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sende...'; }
+    try {
+      const a = OPTIK_FAKE_AUTHORS[Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)];
+      let b = OPTIK_FAKE_AUTHORS[Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)];
+      if (b.name === a.name) b = OPTIK_FAKE_AUTHORS[(OPTIK_FAKE_AUTHORS.indexOf(a) + 3) % OPTIK_FAKE_AUTHORS.length];
+      const tpl = OPTIK_REPORT_TEMPLATES[Math.floor(Math.random() * OPTIK_REPORT_TEMPLATES.length)];
+      const now = Date.now();
+      const id = 'rep_' + now + '_' + Math.floor(Math.random() * 999);
+      const res = await fetch(FIREBASE_URL + '/reports/' + encodeURIComponent(id) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: id,
+          kind: tpl.kind,
+          target: a.name,
+          targetName: a.name,
+          targetUser: a.name,
+          reporter: b.name,
+          reason: tpl.reason,
+          reasonLabel: tpl.reasonLabel,
+          details: tpl.details,
+          ref: '',
+          status: 'pending',
+          timestamp: now
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      showToast('🚨 Meldung erstellt: ' + b.name + ' hat ' + a.name + ' gemeldet (' + tpl.reasonLabel + ')!');
+      await loadReports(false);
+    } catch (e) {
+      showToast('Fehler: ' + e.message, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🚨 Jetzt 1 Fake-Meldung senden'; }
+    }
+  }
+  window.sendFakeReportNow = sendFakeReportNow;
+
 
   // ── OPTIK TABS, FAKE LIKES & FAKE EMPFEHLUNGEN ──
   const OPTIK_TMDB_KEY = 'b3556f3b206e16f82df4d1f6fd4545e6';
