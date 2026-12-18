@@ -2160,20 +2160,29 @@
     </div>
   </div>
 
-    <!-- FAKE ONLINE USER OPTIK MODAL -->
+  <!-- FAKE ONLINE USER & EMPFEHLUNGEN OPTIK MODAL (3-TAB COMMAND CENTER) -->
   <div class="modal-overlay" id="fake-online-modal">
-    <div class="modal" style="max-width: 440px; width: 94%;">
+    <div class="modal" style="max-width: 720px; width: 95%;">
       <div class="modal-header">
         <div class="modal-title" style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:20px;">👥</span>
           <div>
-            <div style="font-size:15.5px; font-weight:900; color:#fff;">Party-Optik: Fake-Online-User</div>
-            <div style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Live steuerbar für alle Player (PC &amp; Fire TV)</div>
+            <div style="font-size:16px; font-weight:900; color:#fff;">Party-Optik &amp; Fake-Empfehlungen</div>
+            <div style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Live steuerbar für PC, Fire TV &amp; Android — ohne App-Update</div>
           </div>
         </div>
         <button type="button" class="modal-close" onclick="closeFakeOnlineModal()">&times;</button>
       </div>
-      <div style="padding: 18px 20px; display:flex; flex-direction:column; gap:14px;">
+
+      <!-- 3 Optik Tabs -->
+      <div style="display:flex; gap:8px; padding:12px 20px 0; border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" id="optik-tab-online" onclick="switchOptikTab('online')" style="border-radius:10px 10px 0 0; border-bottom:none; padding:8px 14px; font-size:12.5px;">👥 Online-User (0–60)</button>
+        <button type="button" class="btn btn-outline" id="optik-tab-likes" onclick="switchOptikTab('likes')" style="border-radius:10px 10px 0 0; border-bottom:none; padding:8px 14px; font-size:12.5px;">👍 Fake-Likes</button>
+        <button type="button" class="btn btn-outline" id="optik-tab-post" onclick="switchOptikTab('post')" style="border-radius:10px 10px 0 0; border-bottom:none; padding:8px 14px; font-size:12.5px;">⭐ Fake-Empfehlung posten</button>
+      </div>
+
+      <!-- TAB 1: ONLINE USER -->
+      <div id="optik-panel-online" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
         <div class="form-group" style="margin:0;">
           <label class="form-label" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
             <span>Fake-Online-User aktivieren</span>
@@ -2181,14 +2190,92 @@
           </label>
         </div>
         <div class="form-group" style="margin:0;">
-          <label class="form-label" for="fake-online-count">Anzahl Online-User (0 – 24): <b id="fake-online-count-label" style="color:#facc15;">12</b></label>
-          <input type="range" id="fake-online-count" min="0" max="24" value="12" oninput="document.getElementById('fake-online-count-label').textContent = this.value" style="width:100%; accent-color:#facc15; cursor:pointer;" />
-          <div style="font-size:11px; color:#71717a; margin-top:4px;">Schwankt automatisch leicht (±1) &amp; wechselt Streams/Filme/Musik alle paar Minuten. Im Admin Panel siehst du weiterhin nur echte Kunden.</div>
+          <label class="form-label" for="fake-online-count">Anzahl Online-User (0 – 60): <b id="fake-online-count-label" style="color:#facc15;">12</b></label>
+          <input type="range" id="fake-online-count" min="0" max="60" value="12" oninput="document.getElementById('fake-online-count-label').textContent = this.value" style="width:100%; accent-color:#facc15; cursor:pointer;" />
+          <div style="font-size:11.5px; color:#71717a; margin-top:4px;">Schalter AUS = Fake-User gehen auf <b>Offline</b>. „Alle löschen“ = entfernt alle Fake-User komplett aus Online &amp; Offline.</div>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between; padding:12px 0 0; border-top:1px solid rgba(255,255,255,0.08); flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-danger" id="btn-delete-fake-online" onclick="deleteAllFakeOnlineUsers()" style="font-size:11.5px;">🗑️ Alle Fake-User löschen</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline" onclick="closeFakeOnlineModal()">Schließen</button>
+            <button type="button" class="btn btn-primary" id="btn-save-fake-online" onclick="saveFakeOnlineSettings()">💾 Speichern</button>
+          </div>
         </div>
       </div>
-      <div class="modal-actions" style="justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-outline" onclick="closeFakeOnlineModal()">Abbrechen</button>
-        <button type="button" class="btn btn-primary" id="btn-save-fake-online" onclick="saveFakeOnlineSettings()">💾 Speichern</button>
+
+      <!-- TAB 2: FAKE LIKES AUF EMPFEHLUNGEN -->
+      <div id="optik-panel-likes" style="padding:16px 20px; display:none; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="optik-lf-all" onclick="setOptikLikesFilter('all')" style="padding:5px 10px; font-size:11.5px;">Alle</button>
+            <button type="button" class="btn btn-outline" id="optik-lf-movie" onclick="setOptikLikesFilter('movie')" style="padding:5px 10px; font-size:11.5px;">🎬 Filme</button>
+            <button type="button" class="btn btn-outline" id="optik-lf-tv" onclick="setOptikLikesFilter('tv')" style="padding:5px 10px; font-size:11.5px;">📺 Serien</button>
+            <button type="button" class="btn btn-outline" id="optik-lf-anime" onclick="setOptikLikesFilter('anime')" style="padding:5px 10px; font-size:11.5px;">⛩️ Anime</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-outline" onclick="loadOptikRecommendations()" style="padding:5px 10px; font-size:11.5px;">🔄 Neu laden</button>
+            <button type="button" class="btn btn-danger" onclick="deleteAllFakeRecommendations()" style="padding:5px 10px; font-size:11.5px;">🗑️ Alle Fake-Posts löschen</button>
+          </div>
+        </div>
+        <div id="optik-likes-list" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;">
+          <div style="text-align:center; color:#a1a1aa; padding:28px;">Lade Empfehlungen...</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: FAKE EMPFEHLUNG POSTEN -->
+      <div id="optik-panel-post" style="padding:16px 20px; display:none; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 12px; border-radius:12px; background:rgba(250,204,21,0.08); border:1px solid rgba(250,204,21,0.28);">
+          <span style="font-size:12px; font-weight:800; color:#fde047;">🎲 1-Klick Auto-Post:</span>
+          <button type="button" class="btn btn-primary" onclick="postRandomFakeRec('movie')" style="padding:6px 11px; font-size:11.5px;">🎬 Zufalls-Film</button>
+          <button type="button" class="btn btn-primary" onclick="postRandomFakeRec('tv')" style="padding:6px 11px; font-size:11.5px;">📺 Zufalls-Serie</button>
+          <button type="button" class="btn btn-primary" onclick="postRandomFakeRec('anime')" style="padding:6px 11px; font-size:11.5px;">⛩️ Zufalls-Anime</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Kategorie</label>
+            <select id="fake-rec-type" class="form-input" onchange="searchFakeRecTmdb()">
+              <option value="movie">🎬 Film</option>
+              <option value="tv">📺 Serie</option>
+              <option value="anime">⛩️ Anime</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Absender (Gamer-Tag / Name)</label>
+            <select id="fake-rec-author" class="form-input"></select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label class="form-label">Titel suchen (TMDB Live-Suche)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="fake-rec-query" class="form-input" placeholder="z. B. Inception, Breaking Bad, Solo Leveling..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchFakeRecTmdb();}" />
+            <button type="button" class="btn btn-outline" onclick="searchFakeRecTmdb()" style="white-space:nowrap;">🔍 Suchen</button>
+          </div>
+          <div id="fake-rec-results" style="display:flex; gap:8px; overflow-x:auto; margin-top:8px; padding-bottom:4px;"></div>
+          <div id="fake-rec-selected-info" style="font-size:12px; color:#4ade80; font-weight:700; margin-top:6px; display:none;"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Bewertung: <b id="fake-rec-rating-lbl" style="color:#facc15;">9.5</b> ★</label>
+            <input type="range" id="fake-rec-rating" min="7" max="10" step="0.5" value="9.5" oninput="document.getElementById('fake-rec-rating-lbl').textContent=this.value" style="width:100%; accent-color:#facc15;" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Start-Likes: <b id="fake-rec-likes-lbl" style="color:#38bdf8;">3</b> 👍</label>
+            <input type="range" id="fake-rec-likes" min="0" max="15" step="1" value="3" oninput="document.getElementById('fake-rec-likes-lbl').textContent=this.value" style="width:100%; accent-color:#38bdf8;" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label class="form-label">Kommentar</label>
+          <input type="text" id="fake-rec-comment" class="form-input" placeholder="z. B. Absolutes Meisterwerk, müsst ihr schauen!" />
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px;">
+          <button type="button" class="btn btn-outline" onclick="closeFakeOnlineModal()">Schließen</button>
+          <button type="button" class="btn btn-primary" id="btn-submit-fake-rec" onclick="submitCustomFakeRec()">⭐ Empfehlung jetzt posten</button>
+        </div>
       </div>
     </div>
   </div>
@@ -6007,6 +6094,7 @@ function isAnyModalOpen() {
   async function openFakeOnlineModal() {
     const modal = document.getElementById('fake-online-modal');
     if (modal) modal.classList.add('open');
+    switchOptikTab('online');
     try {
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
@@ -6035,14 +6123,14 @@ function isAnyModalOpen() {
     if (btn) { btn.disabled = true; btn.textContent = 'Speichere...'; }
     try {
       const enabled = Boolean(document.getElementById('fake-online-enabled')?.checked);
-      const count = Math.max(0, Math.min(24, parseInt(document.getElementById('fake-online-count')?.value || '12', 10) || 0));
+      const count = Math.max(0, Math.min(60, parseInt(document.getElementById('fake-online-count')?.value || '12', 10) || 0));
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, count, updatedAt: Date.now() })
+        body: JSON.stringify({ enabled, count, removed: false, updatedAt: Date.now() })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online-User in Party!') : '✅ Fake-Online-User deaktiviert.');
+      showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online-User in Party!') : '✅ Fake-User auf Offline gestellt.');
       closeFakeOnlineModal();
     } catch (e) {
       showToast('Fehler beim Speichern: ' + e, true);
@@ -6063,7 +6151,392 @@ function isAnyModalOpen() {
   window.saveAdminCategories = saveAdminCategories;
   window.openFakeOnlineModal = openFakeOnlineModal;
   window.closeFakeOnlineModal = closeFakeOnlineModal;
+
+  async function deleteAllFakeOnlineUsers() {
+    const btn = document.getElementById('btn-delete-fake-online');
+    if (btn) { btn.disabled = true; btn.textContent = 'Lösche...'; }
+    try {
+      const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: false, count: 0, removed: true, updatedAt: Date.now() })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const en = document.getElementById('fake-online-enabled');
+      const cnt = document.getElementById('fake-online-count');
+      const lbl = document.getElementById('fake-online-count-label');
+      if (en) en.checked = false;
+      if (cnt) cnt.value = '0';
+      if (lbl) lbl.textContent = '0';
+      showToast('🗑️ Alle Fake-User komplett entfernt (Online & Offline leer)!');
+      closeFakeOnlineModal();
+    } catch (e) {
+      showToast('Fehler beim Löschen: ' + e, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🗑️ Alle löschen'; }
+    }
+  }
+
   window.saveFakeOnlineSettings = saveFakeOnlineSettings;
+
+  // ── OPTIK TABS, FAKE LIKES & FAKE EMPFEHLUNGEN ──
+  const OPTIK_TMDB_KEY = 'b3556f3b206e16f82df4d1f6fd4545e6';
+  const OPTIK_FAKE_AUTHORS = [
+    { name: 'zKaan', role: 'vip', color: '#38BDF8' },
+    { name: 'Ryzex', role: '', color: '' },
+    { name: 'Alina.exe', role: 'vip', color: '#38BDF8' },
+    { name: 'Niko_TV', role: '', color: '' },
+    { name: 'Kuro', role: '', color: '' },
+    { name: 'Yusuf77', role: 'vip', color: '#38BDF8' },
+    { name: 'Nyra', role: '', color: '' },
+    { name: 'FabiHD', role: '', color: '' },
+    { name: 'vMert99', role: '', color: '' },
+    { name: 'Mila.v', role: 'vip', color: '#38BDF8' },
+    { name: 'Lukas_4K', role: '', color: '' },
+    { name: 'Zeyn', role: '', color: '' },
+    { name: 'Shiro_TV', role: '', color: '' },
+    { name: 'Jxnxs', role: '', color: '' },
+    { name: 'Can_361', role: 'vip', color: '#38BDF8' },
+    { name: 'Marcel', role: '', color: '' },
+    { name: 'Selina', role: 'vip', color: '#38BDF8' },
+    { name: 'Emre61', role: '', color: '' },
+    { name: 'Lina', role: '', color: '' },
+    { name: 'Rico.gg', role: '', color: '' },
+    { name: 'MavericK', role: '', color: '' },
+    { name: 'xReaper', role: '', color: '' },
+    { name: 'Hakan', role: 'vip', color: '#38BDF8' },
+    { name: 'Hannah', role: '', color: '' },
+    { name: 'vKaito', role: 'vip', color: '#38BDF8' }
+  ];
+
+  const OPTIK_PRESET_RECS = {
+    movie: [
+      { id: 157336, title: 'Interstellar', poster: '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg', year: '2014', base: 8.4, comments: ['Absolutes Meisterwerk, in 4K einfach geisteskrank!', 'Muss jeder mindestens einmal gesehen haben 🔥', 'Der Soundtrack und das Ende killen mich jedes Mal'] },
+      { id: 155, title: 'The Dark Knight', poster: '/qJ2tW6WMUDux911r6m7haRef0WH.jpg', year: '2008', base: 8.5, comments: ['Bester Film aller Zeiten, Punkt.', 'Heath Ledger als Joker unerreicht!', 'Gestern wieder geschaut, 10/10'] },
+      { id: 603692, title: 'John Wick: Kapitel 4', poster: '/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg', year: '2023', base: 7.7, comments: ['Action pur von Minute 1 bis Ende!', 'Brutale Kämpfe, richtig stabiler Film 🔥'] },
+      { id: 693134, title: 'Dune: Part Two', poster: '/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg', year: '2024', base: 8.2, comments: ['Kino-Feeling pur aufm Fernseher!', 'Bild und Sound sind einfach next level'] },
+      { id: 27205, title: 'Inception', poster: '/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg', year: '2010', base: 8.4, comments: ['Mindfuck vom Feinsten, mega spannend', 'Hab das Ende erst beim zweiten Mal gecheckt 😂 10/10'] },
+      { id: 11324, title: 'Shutter Island', poster: '/4GDy0PHYX3VRXUtwK5ysFbg3kEx.jpg', year: '2010', base: 8.2, comments: ['Dieser Plot Twist am Ende... schaut den unbedingt!', 'Heftiger Thriller, konnte nicht wegschauen'] }
+    ],
+    tv: [
+      { id: 1396, title: 'Breaking Bad', poster: '/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg', year: '2008', base: 8.9, comments: ['Die beste Serie die je gedreht wurde 🔥', 'Wer das noch nicht gesehen hat verpasst alles'] },
+      { id: 66732, title: 'Stranger Things', poster: '/49WJfeN0moxb9IPfGn8AIqMGskD.jpg', year: '2016', base: 8.6, comments: ['Richtig geile Atmosphäre, suchtpotenzial!', 'Alle Staffeln in einer Woche durchgeballert'] },
+      { id: 76479, title: 'The Boys', poster: '/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg', year: '2019', base: 8.5, comments: ['Komplett krank und lustig zugleich 😂', 'Homelander trägt die ganze Serie, 10/10'] },
+      { id: 60574, title: 'Peaky Blinders', poster: '/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg', year: '2013', base: 8.5, comments: ['Tommy Shelby einfach Legende 🔥', 'Stil, Musik, Story — alles perfekt'] }
+    ],
+    anime: [
+      { id: 127532, title: 'Solo Leveling', poster: '/geCRueV3ElhRTr0xtJuEWJt6dJ1.jpg', year: '2024', base: 8.6, comments: ['Jinwoo einfach zu krass, beste Animationen 🔥', 'Hab beide Staffeln an einem Wochenende durchgesuchtet!'] },
+      { id: 1429, title: 'Attack on Titan', poster: '/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg', year: '2013', base: 8.7, comments: ['Kein anderer Anime kommt an diese Story ran', 'Gänsehaut pur bis zur letzten Folge 10/10'] },
+      { id: 95479, title: 'Jujutsu Kaisen', poster: '/fHpKWq9ayzSk8nSwqRuaAUemRKh.jpg', year: '2020', base: 8.6, comments: ['Shibuya Arc einfach geisteskrank animiert 🔥', 'Gojo Satoru regelt alles'] },
+      { id: 85937, title: 'Demon Slayer', poster: '/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg', year: '2019', base: 8.7, comments: ['Die Kampfszenen sehen aus wie Kinofilme!', 'Richtig emotional und brutal gut animiert'] }
+    ]
+  };
+
+  let optikFeedCache = [];
+  let optikLikesFilter = 'all';
+  let optikSelectedTmdb = null;
+
+  function populateFakeRecAuthors() {
+    const sel = document.getElementById('fake-rec-author');
+    if (!sel || sel.options.length > 0) return;
+    sel.innerHTML = '<option value="__random__">🎲 Zufälliger Gamer-Tag</option>' +
+      OPTIK_FAKE_AUTHORS.map((a, i) => '<option value="' + i + '">' + escapeHtml(a.name) + (a.role === 'vip' ? ' (VIP)' : '') + '</option>').join('');
+  }
+
+  function switchOptikTab(tab) {
+    ['online', 'likes', 'post'].forEach(t => {
+      const p = document.getElementById('optik-panel-' + t);
+      const b = document.getElementById('optik-tab-' + t);
+      if (p) p.style.display = (t === tab) ? 'flex' : 'none';
+      if (b) {
+        b.style.borderColor = (t === tab) ? '#facc15' : 'rgba(255,255,255,0.12)';
+        b.style.background = (t === tab) ? 'rgba(250,204,21,0.16)' : 'transparent';
+        b.style.color = (t === tab) ? '#fde047' : '#a1a1aa';
+      }
+    });
+    if (tab === 'likes') loadOptikRecommendations();
+    if (tab === 'post') populateFakeRecAuthors();
+  }
+
+  function setOptikLikesFilter(f) {
+    optikLikesFilter = f;
+    ['all', 'movie', 'tv', 'anime'].forEach(k => {
+      const b = document.getElementById('optik-lf-' + k);
+      if (!b) return;
+      b.style.borderColor = (k === f) ? '#facc15' : 'rgba(255,255,255,0.12)';
+      b.style.color = (k === f) ? '#fde047' : '#a1a1aa';
+    });
+    renderOptikLikesList();
+  }
+
+  async function loadOptikRecommendations() {
+    const box = document.getElementById('optik-likes-list');
+    if (box) box.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:26px;">⏳ Lade Empfehlungen...</div>';
+    try {
+      const res = await fetch(FIREBASE_URL + '/recommendations_feed.json?t=' + Date.now(), { cache: 'no-store' });
+      const raw = res.ok ? await res.json() : null;
+      const arr = [];
+      if (raw && typeof raw === 'object') {
+        Object.entries(raw).forEach(([id, v]) => {
+          if (!v || typeof v !== 'object') return;
+          const likesObj = (v.likes && typeof v.likes === 'object') ? v.likes : {};
+          const likeKeys = Object.keys(likesObj).filter(k => likesObj[k] === true);
+          arr.push(Object.assign({ id, likeCount: likeKeys.length, likeKeys }, v));
+        });
+      }
+      arr.sort((a, b) => (b.likeCount - a.likeCount) || ((b.createdAt || 0) - (a.createdAt || 0)));
+      optikFeedCache = arr;
+      setOptikLikesFilter(optikLikesFilter);
+    } catch (e) {
+      if (box) box.innerHTML = '<div style="text-align:center; color:#f87171; padding:24px;">Fehler: ' + escapeHtml(String(e)) + '</div>';
+    }
+  }
+
+  function renderOptikLikesList() {
+    const box = document.getElementById('optik-likes-list');
+    if (!box) return;
+    const list = optikFeedCache.filter(p => {
+      if (optikLikesFilter === 'movie') return !p.isTv && !p.isAnime;
+      if (optikLikesFilter === 'tv') return Boolean(p.isTv) && !p.isAnime;
+      if (optikLikesFilter === 'anime') return Boolean(p.isAnime);
+      return true;
+    });
+    if (list.length === 0) {
+      box.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:28px;">Keine Empfehlungen in dieser Kategorie.</div>';
+      return;
+    }
+    box.innerHTML = list.map(p => {
+      const kind = p.isAnime ? '⛩️ Anime' : (p.isTv ? '📺 Serie' : '🎬 Film');
+      const fakeTag = p.isFake ? ' <span style="font-size:10px; padding:1px 6px; border-radius:4px; background:rgba(250,204,21,0.16); color:#fde047;">FAKE</span>' : '';
+      const encId = encodeURIComponent(p.id);
+      return '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:11px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); flex-wrap:wrap;">' +
+        '<div style="min-width:0; flex:1;">' +
+          '<div style="font-size:13px; font-weight:800; color:#fff;">' + escapeHtml(p.title || 'Unbekannt') + fakeTag + '</div>' +
+          '<div style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">' + kind + ' · von <b>' + escapeHtml(p.username || 'User') + '</b> · ★ ' + Number(p.rating || 9).toFixed(1) + ' · <b style="color:#facc15;">👍 ' + p.likeCount + '</b></div>' +
+        '</div>' +
+        '<div style="display:flex; gap:5px; flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-outline" data-id="' + encId + '" onclick="addFakeLikesToPost(decodeURIComponent(this.dataset.id), 1)" style="padding:4px 8px; font-size:11px; color:#facc15; border-color:rgba(250,204,21,0.4);">+1 👍</button>' +
+          '<button type="button" class="btn btn-outline" data-id="' + encId + '" onclick="addFakeLikesToPost(decodeURIComponent(this.dataset.id), 3)" style="padding:4px 8px; font-size:11px; color:#facc15; border-color:rgba(250,204,21,0.4);">+3 👍</button>' +
+          '<button type="button" class="btn btn-outline" data-id="' + encId + '" onclick="addFakeLikesToPost(decodeURIComponent(this.dataset.id), 5)" style="padding:4px 8px; font-size:11px; color:#facc15; border-color:rgba(250,204,21,0.4);">+5 👍</button>' +
+          '<button type="button" class="btn btn-danger" data-id="' + encId + '" onclick="deleteSingleRecommendation(decodeURIComponent(this.dataset.id))" style="padding:4px 8px; font-size:11px;" title="Empfehlung löschen">🗑️</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  async function addFakeLikesToPost(postId, count) {
+    try {
+      const patch = {};
+      const base = Date.now().toString(36);
+      for (let i = 0; i < count; i++) {
+        const a = OPTIK_FAKE_AUTHORS[Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)];
+        patch['usr_' + a.name.toLowerCase().replace(/[^a-z0-9_]/g, '') + '_' + base + '_' + i] = true;
+      }
+      const res = await fetch(FIREBASE_URL + '/recommendations_feed/' + encodeURIComponent(postId) + '/likes.json', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      showToast('✅ +' + count + ' Fake-Likes hinzugefügt!');
+      await loadOptikRecommendations();
+    } catch (e) {
+      showToast('Fehler bei Fake-Likes: ' + e, true);
+    }
+  }
+
+  async function deleteSingleRecommendation(postId) {
+    try {
+      await fetch(FIREBASE_URL + '/recommendations_feed/' + encodeURIComponent(postId) + '.json', { method: 'DELETE' });
+      showToast('🗑️ Empfehlung gelöscht.');
+      await loadOptikRecommendations();
+    } catch (e) {
+      showToast('Fehler beim Löschen: ' + e, true);
+    }
+  }
+
+  async function deleteAllFakeRecommendations() {
+    try {
+      const fakes = optikFeedCache.filter(p => p.isFake === true || String(p.userId || '').startsWith('usr_'));
+      if (fakes.length === 0) {
+        showToast('Keine Fake-Empfehlungen vorhanden.');
+        return;
+      }
+      await Promise.all(fakes.map(p =>
+        fetch(FIREBASE_URL + '/recommendations_feed/' + encodeURIComponent(p.id) + '.json', { method: 'DELETE' })
+      ));
+      showToast('🗑️ ' + fakes.length + ' Fake-Empfehlungen komplett gelöscht!');
+      await loadOptikRecommendations();
+    } catch (e) {
+      showToast('Fehler: ' + e, true);
+    }
+  }
+
+  async function searchFakeRecTmdb() {
+    const q = (document.getElementById('fake-rec-query')?.value || '').trim();
+    const type = document.getElementById('fake-rec-type')?.value || 'movie';
+    const box = document.getElementById('fake-rec-results');
+    if (!box) return;
+    if (!q) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div style="font-size:12px; color:#a1a1aa; padding:6px;">Suche auf TMDB...</div>';
+    try {
+      const ep = type === 'movie' ? 'movie' : 'tv';
+      const url = 'https://api.themoviedb.org/3/search/' + ep + '?api_key=' + OPTIK_TMDB_KEY + '&language=de-DE&query=' + encodeURIComponent(q);
+      const res = await fetch(url);
+      const data = await res.json();
+      const items = (data.results || []).slice(0, 8);
+      if (items.length === 0) {
+        box.innerHTML = '<div style="font-size:12px; color:#a1a1aa; padding:6px;">Keine Treffer gefunden.</div>';
+        return;
+      }
+      window._optikTmdbItems = items;
+      box.innerHTML = items.map((m, idx) => {
+        const title = m.title || m.name || 'Unbekannt';
+        const yr = String(m.release_date || m.first_air_date || '').slice(0, 4);
+        const poster = m.poster_path ? ('https://image.tmdb.org/t/p/w185' + m.poster_path) : '';
+        return '<div onclick="selectOptikTmdbItem(' + idx + ')" style="flex-shrink:0; width:96px; cursor:pointer; border-radius:9px; overflow:hidden; background:#14141c; border:1px solid rgba(255,255,255,0.1); padding:4px; text-align:center;">' +
+          (poster ? '<img src="' + poster + '" style="width:100%; height:118px; object-fit:cover; border-radius:6px;" />' : '<div style="height:118px; display:flex; align-items:center; justify-content:center; color:#71717a;">Kein Bild</div>') +
+          '<div style="font-size:10.5px; font-weight:700; color:#fff; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(title) + '</div>' +
+          '<div style="font-size:9.5px; color:#a1a1aa;">' + escapeHtml(yr) + '</div>' +
+        '</div>';
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<div style="font-size:12px; color:#f87171;">TMDB Fehler: ' + escapeHtml(String(e)) + '</div>';
+    }
+  }
+
+  function selectOptikTmdbItem(idx) {
+    const items = window._optikTmdbItems || [];
+    const m = items[idx];
+    if (!m) return;
+    optikSelectedTmdb = m;
+    const info = document.getElementById('fake-rec-selected-info');
+    if (info) {
+      info.style.display = 'block';
+      info.textContent = '✅ Ausgewählt: ' + (m.title || m.name) + ' (' + String(m.release_date || m.first_air_date || '').slice(0, 4) + ')';
+    }
+  }
+
+  async function writeFakeRecToFirebase({ mediaId, title, posterPath, backdropPath, year, overview, baseRating, isTv, isAnime, rating, comment, author, startLikes }) {
+    const prefix = isAnime ? 'anime' : (isTv ? 'tv' : 'movie');
+    const mediaKey = prefix + '/' + mediaId;
+    const now = Date.now();
+    const uid = 'usr_' + author.name.toLowerCase();
+    const likes = {};
+    for (let i = 0; i < startLikes; i++) {
+      const a = OPTIK_FAKE_AUTHORS[(i * 3 + Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)) % OPTIK_FAKE_AUTHORS.length];
+      likes['usr_' + a.name.toLowerCase().replace(/[^a-z0-9_]/g, '') + '_' + i] = true;
+    }
+    const payload = {
+      mediaKey,
+      mediaId: Number(mediaId),
+      isTv: Boolean(isTv),
+      isAnime: Boolean(isAnime),
+      title: String(title),
+      posterPath: posterPath || '',
+      backdropPath: backdropPath || '',
+      year: String(year || ''),
+      overview: String(overview || ''),
+      baseRating: Number(baseRating || 8.0),
+      rating: Number(rating || 9.5),
+      comment: String(comment || 'Absolutes Muss! 🔥'),
+      userId: uid,
+      username: author.name,
+      role: author.role || '',
+      roleColor: author.color || '',
+      createdAt: now,
+      likes,
+      isFake: true
+    };
+    const res = await fetch(FIREBASE_URL + '/recommendations_feed.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  }
+
+  async function postRandomFakeRec(type) {
+    try {
+      const pool = OPTIK_PRESET_RECS[type] || OPTIK_PRESET_RECS.movie;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const author = OPTIK_FAKE_AUTHORS[Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)];
+      const comment = pick.comments[Math.floor(Math.random() * pick.comments.length)];
+      const rating = [8.5, 9.0, 9.5, 10.0][Math.floor(Math.random() * 4)];
+      const startLikes = 1 + Math.floor(Math.random() * 5);
+      await writeFakeRecToFirebase({
+        mediaId: pick.id,
+        title: pick.title,
+        posterPath: pick.poster,
+        backdropPath: '',
+        year: pick.year,
+        overview: '',
+        baseRating: pick.base,
+        isTv: type === 'tv' || type === 'anime',
+        isAnime: type === 'anime',
+        rating,
+        comment,
+        author,
+        startLikes
+      });
+      showToast('⭐ Fake-Empfehlung gepostet: ' + pick.title + ' (von ' + author.name + ', 👍 ' + startLikes + ')!');
+    } catch (e) {
+      showToast('Fehler: ' + e, true);
+    }
+  }
+
+  async function submitCustomFakeRec() {
+    if (!optikSelectedTmdb) {
+      showToast('Bitte zuerst einen Titel über die Suche auswählen!', true);
+      return;
+    }
+    const btn = document.getElementById('btn-submit-fake-rec');
+    if (btn) { btn.disabled = true; btn.textContent = 'Poste...'; }
+    try {
+      const type = document.getElementById('fake-rec-type')?.value || 'movie';
+      const authorVal = document.getElementById('fake-rec-author')?.value || '__random__';
+      const author = authorVal === '__random__'
+        ? OPTIK_FAKE_AUTHORS[Math.floor(Math.random() * OPTIK_FAKE_AUTHORS.length)]
+        : (OPTIK_FAKE_AUTHORS[parseInt(authorVal, 10)] || OPTIK_FAKE_AUTHORS[0]);
+      const rating = parseFloat(document.getElementById('fake-rec-rating')?.value || '9.5') || 9.5;
+      const startLikes = parseInt(document.getElementById('fake-rec-likes')?.value || '3', 10) || 0;
+      const comment = (document.getElementById('fake-rec-comment')?.value || '').trim() || ('Empfohlen mit ' + rating.toFixed(1) + ' von 10 Sternen!');
+      const m = optikSelectedTmdb;
+      await writeFakeRecToFirebase({
+        mediaId: m.id,
+        title: m.title || m.name || 'Titel',
+        posterPath: m.poster_path || '',
+        backdropPath: m.backdrop_path || '',
+        year: String(m.release_date || m.first_air_date || '').slice(0, 4),
+        overview: m.overview || '',
+        baseRating: m.vote_average || 8.0,
+        isTv: type === 'tv' || type === 'anime',
+        isAnime: type === 'anime',
+        rating,
+        comment,
+        author,
+        startLikes
+      });
+      showToast('✅ Empfehlung gepostet: ' + (m.title || m.name) + ' (von ' + author.name + ')!');
+      document.getElementById('fake-rec-comment').value = '';
+    } catch (e) {
+      showToast('Fehler beim Posten: ' + e, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⭐ Empfehlung jetzt posten'; }
+    }
+  }
+
+  window.deleteAllFakeOnlineUsers = deleteAllFakeOnlineUsers;
+  window.switchOptikTab = switchOptikTab;
+  window.setOptikLikesFilter = setOptikLikesFilter;
+  window.loadOptikRecommendations = loadOptikRecommendations;
+  window.addFakeLikesToPost = addFakeLikesToPost;
+  window.deleteSingleRecommendation = deleteSingleRecommendation;
+  window.deleteAllFakeRecommendations = deleteAllFakeRecommendations;
+  window.searchFakeRecTmdb = searchFakeRecTmdb;
+  window.selectOptikTmdbItem = selectOptikTmdbItem;
+  window.postRandomFakeRec = postRandomFakeRec;
+  window.submitCustomFakeRec = submitCustomFakeRec;
 })();
 </script>
 </body>
