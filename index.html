@@ -2224,6 +2224,42 @@
             <button type="button" class="btn btn-outline" id="btn-send-fake-report" onclick="sendFakeReportNow()" style="padding:5px 10px; font-size:11.5px; border-color:rgba(239,68,68,0.45); color:#f87171;">🚨 Jetzt 1 Fake-Meldung senden</button>
           </div>
         </div>
+        <div class="form-group" style="margin:0; padding:10px 12px; border-radius:10px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.22);">
+          <label class="form-label" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin:0 0 8px 0;">
+            <span>🎉 Automatisch Fake-Räume erstellen (~2h Kino/Musik-Räume)</span>
+            <input type="checkbox" id="fake-auto-parties" checked style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;" />
+          </label>
+          <div style="font-size:11px; color:#a1a1aa; margin-bottom:8px;">Oder manuell eigenen Fake-Party-Raum erstellen (erscheint live im Player &amp; im Parties-Tab):</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+            <input type="text" id="fake-room-name" class="form-control" placeholder="Raumname (z.B. 1323, film, asdf)" style="font-size:12px; padding:7px 10px;" />
+            <select id="fake-room-gender" class="form-control" style="font-size:12px; padding:7px 10px;">
+              <option value="male">Jungs</option>
+              <option value="female">Frauen</option>
+              <option value="mixed">Gemischt</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; align-items:center;">
+            <select id="fake-room-title" class="form-control" style="font-size:12px; padding:7px 10px;">
+              <option value="Interstellar|movie|/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg">Film: Interstellar</option>
+              <option value="The Dark Knight|movie|/qJ2tW6WMUDux911r6m7haRef0WH.jpg">Film: The Dark Knight</option>
+              <option value="Dune: Part Two|movie|/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg">Film: Dune: Part Two</option>
+              <option value="John Wick: Kapitel 4|movie|/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg">Film: John Wick 4</option>
+              <option value="Wie ein einziger Tag|movie|/aCcCUq9yp1O6flJsmHiEK8nPd3x.jpg">Film: Wie ein einziger Tag</option>
+              <option value="Shutter Island|movie|/mm07ImVjMcrBFhcepmy63toBfax.jpg">Film: Shutter Island</option>
+              <option value="Bridgerton|tv|/pUCGS3E0L5wzOR2nxzjWSumFfax.jpg">Serie: Bridgerton</option>
+              <option value="Haus des Geldes|tv|/zrH05iVfTOYFcIAemtT0LSd1hEP.jpg">Serie: Haus des Geldes</option>
+              <option value="Solo Leveling|tv|/geCRueV3ElhRTr0xtJuEWJt6dJ1.jpg">Anime: Solo Leveling</option>
+              <option value="Apache 207 — Roller|music|">Musik: Apache 207 — Roller</option>
+              <option value="Lady Gaga &amp; Bruno Mars — Die With A Smile|music|">Musik: Die With A Smile</option>
+            </select>
+            <select id="fake-room-size" class="form-control" style="font-size:12px; padding:7px 10px;">
+              <option value="2">2 User</option>
+              <option value="3" selected>3 User</option>
+              <option value="4">4 User</option>
+            </select>
+            <button type="button" class="btn btn-outline" id="btn-create-fake-room" onclick="createManualFakePartyRoom()" style="font-size:11.5px; padding:7px 12px; border-color:rgba(56,189,248,0.5); color:#38bdf8;">➕ Erstellen</button>
+          </div>
+        </div>
         <div class="modal-actions" style="justify-content:space-between; padding:12px 0 0; border-top:1px solid rgba(255,255,255,0.08); flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-danger" id="btn-delete-fake-online" onclick="deleteAllFakeOnlineUsers()" style="font-size:11.5px;">🗑️ Alle Fake-User löschen</button>
           <div style="display:flex; gap:8px;">
@@ -5361,17 +5397,20 @@ function isAnyModalOpen() {
     'Ghost_DE','Patrick','Hakan','Celine','Mikey','Flo_95','Zara','Kilian','Nero_x','Timo',
     'Leila','xBlade','Marco_HH','Yara','Domi','Sami_03','Hannah','vKaito','Leon_NRW','Maxi'
   ];
+  const FEMALE_AMBIENT_SET = new Set(['alina.exe','nyra','mila.v','kira_x','sina.k','selina','lina','aylin','nadia','melisa','celine','zara','leila','yara','hannah']);
   const AMBIENT_ROOM_TEMPLATES = [
-    { name: 'Kinoabend 🍿', watchTitle: 'Interstellar' },
-    { name: 'Bundesliga Live ⚽', watchTitle: 'DE| SKY SPORT BUNDESLIGA' },
-    { name: 'Mädelsabend ✨', watchTitle: 'Bridgerton' },
-    { name: 'Anime Night ⛩️', watchTitle: 'Solo Leveling' },
-    { name: 'Late Night Chill 🌙', watchTitle: 'The Dark Knight' },
-    { name: 'Krimi-Abend 🔍', watchTitle: 'Knives Out - Mord ist Familiensache' },
-    { name: 'Action Marathon 🔥', watchTitle: 'John Wick: Kapitel 4' },
-    { name: 'Serien-Binge 📺', watchTitle: 'Haus des Geldes' },
-    { name: '4K Heimkino 🎬', watchTitle: 'Dune: Part Two' },
-    { name: 'Drama & Romantik 💫', watchTitle: 'Wie ein einziger Tag' }
+    { name: 'kinoabend', watchTitle: 'Interstellar', kind: 'movie', female: false },
+    { name: 'musik', watchTitle: 'Apache 207 — Roller', kind: 'music', female: false },
+    { name: 'serien', watchTitle: 'Bridgerton', kind: 'tv', female: true },
+    { name: 'anime', watchTitle: 'Solo Leveling', kind: 'tv', female: false },
+    { name: '1323', watchTitle: 'The Dark Knight', kind: 'movie', female: false },
+    { name: 'abend', watchTitle: 'Knives Out - Mord ist Familiensache', kind: 'movie', female: true },
+    { name: 'asdf', watchTitle: 'John Wick: Kapitel 4', kind: 'movie', female: false },
+    { name: 'mädels', watchTitle: 'Haus des Geldes', kind: 'tv', female: true },
+    { name: 'film', watchTitle: 'Dune: Part Two', kind: 'movie', female: false },
+    { name: 'chill', watchTitle: 'Lady Gaga & Bruno Mars — Die With A Smile', kind: 'music', female: true },
+    { name: '22', watchTitle: 'Wie ein einziger Tag', kind: 'movie', female: true },
+    { name: 'rap', watchTitle: 'RAF Camora — Ohne mein Team', kind: 'music', female: false }
   ];
   const AMBIENT_PARTY_CHAT_LINES = [
     'Quali in 4K ist so stabil 🔥',
@@ -5382,55 +5421,136 @@ function isAnyModalOpen() {
     'mach mal nicht zu laut 😂'
   ];
 
+  function buildNaturalPartyChat(names, kind, isFemale, seed, nowMs) {
+    const chat = {};
+    const chatRoll = (seed * 5) % 9;
+    const msgCount = chatRoll < 4 ? 0 : (1 + (chatRoll % 4));
+    const poolLines = kind === 'music'
+      ? ['mach mal bisschen lauter', 'der track geht anders', 'danach was anderes?', 'läuft gut bei mir', 'kenn ich gar nicht aber stark']
+      : (isFemale
+        ? ['warte kurz hol mir was zu trinken', 'wie gut ist die szene bitte', 'gucken wir danach noch eine folge?', 'ton passt oder?', 'bin kurz weg 2 min']
+        : ['warte kurz hol mir was zu trinken', 'quali ist komplett scharf', 'digga was ein plot twist', 'läuft flüssig bei mir', 'ton passt bei euch?', 'gleich pause kurz']);
+    for (let c = 0; c < msgCount; c++) {
+      chat['m' + c] = {
+        user: names[c % names.length],
+        message: poolLines[(seed + c * 2) % poolLines.length],
+        created: nowMs - ((msgCount - c) * (540000 + ((c * 173000) % 420000)))
+      };
+    }
+    return chat;
+  }
+
+  async function createManualFakePartyRoom() {
+    const btn = document.getElementById('btn-create-fake-room');
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+      const rawName = (document.getElementById('fake-room-name')?.value || '').trim();
+      const gender = document.getElementById('fake-room-gender')?.value || 'male';
+      const titleVal = document.getElementById('fake-room-title')?.value || 'Interstellar|movie|/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg';
+      const size = Math.max(2, Math.min(4, parseInt(document.getElementById('fake-room-size')?.value || '3', 10) || 3));
+      const [watchTitle, kind, poster] = titleVal.split('|');
+      const fallbackNames = ['1323', 'film', 'chill', 'abend', 'asdf', 'kino'];
+      const roomName = rawName || fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
+      let pool = AMBIENT_POOL_NAMES_60;
+      if (gender === 'female') pool = AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+      else if (gender === 'male') pool = AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      const members = shuffled.slice(0, size);
+      const code = 'HP-' + (1000 + Math.floor(Math.random() * 8999));
+      const payload = {
+        code,
+        title: roomName,
+        watchTitle: watchTitle || 'Interstellar',
+        kind: kind || 'movie',
+        poster: poster || '',
+        gender,
+        members,
+        createdAt: Date.now()
+      };
+      const res = await fetch(FIREBASE_URL + '/config/custom_ambient_parties/' + encodeURIComponent(code) + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rnInput = document.getElementById('fake-room-name');
+      if (rnInput) rnInput.value = '';
+      showToast('🎉 Fake-Raum "' + roomName + '" (' + code + ') erstellt — live im Player & Parties-Tab!');
+      await pollFeeds();
+    } catch (e) {
+      showToast('Fehler: ' + e.message, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '➕ Erstellen'; }
+    }
+  }
+  window.createManualFakePartyRoom = createManualFakePartyRoom;
+
   async function fetchAmbientPartiesForAdmin(realData) {
     try {
-      const [cfgRes, closedRes] = await Promise.all([
+      const [cfgRes, closedRes, custRes] = await Promise.all([
         fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
-        fetch(FIREBASE_URL + '/config/closed_ambient_parties.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
+        fetch(FIREBASE_URL + '/config/closed_ambient_parties.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+        fetch(FIREBASE_URL + '/config/custom_ambient_parties.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
       ]);
       const cfg = (cfgRes && cfgRes.ok) ? await cfgRes.json() : null;
       const closed = (closedRes && closedRes.ok) ? (await closedRes.json() || {}) : {};
+      const custom = (custRes && custRes.ok) ? (await custRes.json() || {}) : {};
       if (cfg && (cfg.removed === true || cfg.enabled === false || Number(cfg.count || 0) <= 0)) return {};
 
       const now = Date.now();
+      const out = {};
+
+      // 1. Custom admin-created fake rooms
+      Object.entries(custom || {}).forEach(([code, c]) => {
+        if (!c || typeof c !== 'object' || (closed && closed[code] === true)) return;
+        const names = Array.isArray(c.members) ? c.members : [];
+        if (names.length === 0) return;
+        const members = {};
+        names.forEach((n, idx) => { members['usr_' + String(n).toLowerCase()] = { name: n, owner: idx === 0 }; });
+        out[code] = {
+          title: c.title || code,
+          host: names[0],
+          members,
+          watch_state: c.kind === 'music' ? { song: { title: c.watchTitle || '' } } : { media: { title: c.watchTitle || '' } },
+          chat: buildNaturalPartyChat(names, c.kind || 'movie', c.gender === 'female', Number(c.createdAt || now) % 97, now),
+          _ambient: true
+        };
+      });
+
+      // 2. Automatic rotating fake rooms (if autoParties !== false)
+      if (cfg && cfg.autoParties === false) return out;
+
       const slot = Math.floor(now / (115 * 60 * 1000));
       const mod = slot % 4;
       const roomCount = mod === 0 ? 0 : (mod === 3 ? 2 : 1);
-      if (roomCount === 0) return {};
+      if (roomCount === 0) return out;
 
-      const existingTitles = new Set(
-        Object.values(realData || {}).map(x => String((x && x.title) || '').toLowerCase())
-      );
-      const out = {};
+      const existingTitles = new Set([
+        ...Object.values(realData || {}).map(x => String((x && x.title) || '').toLowerCase()),
+        ...Object.values(out).map(x => String((x && x.title) || '').toLowerCase())
+      ]);
       for (let rIdx = 0; rIdx < roomCount; rIdx++) {
         const code = 'HP-' + (1000 + ((slot * 7919 + rIdx * 313) % 9000));
         if (closed && closed[code] === true) continue;
         const tpl = AMBIENT_ROOM_TEMPLATES[(slot * 3 + rIdx * 5) % AMBIENT_ROOM_TEMPLATES.length];
         if (existingTitles.has(tpl.name.toLowerCase())) continue;
-        const base = ((slot * 7) + (rIdx * 13)) % AMBIENT_POOL_NAMES_60.length;
+        const gPool = tpl.female ? AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+        const aPool = gPool.length >= 4 ? gPool : AMBIENT_POOL_NAMES_60;
+        const base = ((slot * 7) + (rIdx * 13)) % aPool.length;
         const memberCount = 2 + ((slot + rIdx) % 3);
         const members = {};
         const names = [];
         for (let mIdx = 0; mIdx < memberCount; mIdx++) {
-          const uname = AMBIENT_POOL_NAMES_60[(base + mIdx * 4) % AMBIENT_POOL_NAMES_60.length];
+          const uname = aPool[(base + mIdx * 3) % aPool.length];
           names.push(uname);
           members['usr_' + uname.toLowerCase()] = { name: uname, owner: mIdx === 0 };
-        }
-        const chat = {};
-        const msgCount = 2 + ((slot + rIdx) % 3);
-        for (let c = 0; c < msgCount; c++) {
-          chat['m' + c] = {
-            user: names[c % names.length],
-            message: AMBIENT_PARTY_CHAT_LINES[(slot + rIdx + c) % AMBIENT_PARTY_CHAT_LINES.length],
-            created: now - (msgCount - c) * 240000
-          };
         }
         out[code] = {
           title: tpl.name,
           host: names[0],
-          members: members,
-          watch_state: { media: { title: tpl.watchTitle } },
-          chat: chat,
+          members,
+          watch_state: tpl.kind === 'music' ? { song: { title: tpl.watchTitle } } : { media: { title: tpl.watchTitle } },
+          chat: buildNaturalPartyChat(names, tpl.kind, tpl.female, slot + rIdx, now),
           _ambient: true
         };
       }
@@ -5519,6 +5639,7 @@ function isAnyModalOpen() {
       await fetch(FIREBASE_URL + '/watch_parties/' + encodeURIComponent(code) + '.json', { method: 'DELETE' });
       if (String(code).startsWith('HP-')) {
         await fetch(FIREBASE_URL + '/config/closed_ambient_parties/' + encodeURIComponent(code) + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true' });
+        await fetch(FIREBASE_URL + '/config/custom_ambient_parties/' + encodeURIComponent(code) + '.json', { method: 'DELETE' });
       }
       await logActivity(loggedInStaffName, 'hat Watch-Party-Raum "' + code + '" geschlossen.');
       showToast('🛑 Raum geschlossen!');
@@ -6042,8 +6163,9 @@ function isAnyModalOpen() {
       let matched = null;
       for (const [id, val] of Object.entries(data)) {
         if (!val || typeof val !== 'object') continue;
-        const uname = String(val.username || val.account_username || id || '').trim().toLowerCase();
-        if (uname === uClean) {
+        const candidates = [val.account_username, val.name, val.displayName, val.username, val.email, id]
+          .map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+        if (candidates.includes(uClean)) {
           matched = Object.assign({ id }, val);
           break;
         }
@@ -6051,19 +6173,22 @@ function isAnyModalOpen() {
       if (!matched) {
         return { ok: false, error: '⚠️ Benutzername oder Passwort falsch!' };
       }
-      const realPw = String(matched.password || '').trim();
-      if (!realPw || realPw !== pClean) {
+      const accPw = String(matched.account_password || '').trim();
+      const xtrPw = String(matched.password || '').trim();
+      const pwOk = (accPw && accPw === pClean) || (xtrPw && xtrPw === pClean);
+      if (!pwOk) {
         return { ok: false, error: '⚠️ Benutzername oder Passwort falsch!' };
       }
       if (matched.active === false || matched.banned === true) {
         return { ok: false, error: '🚫 Dieser Account ist gesperrt!' };
       }
+      const dispName = String(matched.account_username || matched.name || matched.username || matched.id || username).trim();
       const role = String(matched.role || '').trim().toLowerCase();
       if (role === 'owner' || uClean === 'paco') {
-        return { ok: true, role: 'owner', staffName: matched.username || username.trim() };
+        return { ok: true, role: 'owner', staffName: dispName };
       }
       if (role === 'admin' || role === 'mod' || role === 'moderator') {
-        return { ok: true, role: 'mod', staffName: matched.username || username.trim(), realRole: role };
+        return { ok: true, role: 'mod', staffName: dispName, realRole: role };
       }
       return { ok: false, error: '⛔ Zugriff verweigert! Dein Account hat keine Admin- oder Moderator-Rolle.' };
     } catch (e) {
@@ -6588,6 +6713,8 @@ function isAnyModalOpen() {
           if (offLbl) offLbl.textContent = String(offVal);
           const autoRep = document.getElementById('fake-auto-reports');
           if (autoRep) autoRep.checked = d.autoReports !== false;
+          const autoPar = document.getElementById('fake-auto-parties');
+          if (autoPar) autoPar.checked = d.autoParties !== false;
         }
       }
     } catch (_) {}
@@ -6606,10 +6733,11 @@ function isAnyModalOpen() {
       const count = Math.max(0, Math.min(60, parseInt(document.getElementById('fake-online-count')?.value || '12', 10) || 0));
       const offlineCount = Math.max(0, Math.min(40, parseInt(document.getElementById('fake-offline-count')?.value || '8', 10) || 0));
       const autoReports = Boolean(document.getElementById('fake-auto-reports')?.checked);
+      const autoParties = Boolean(document.getElementById('fake-auto-parties')?.checked);
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, count, offlineCount, autoReports, removed: false, updatedAt: Date.now() })
+        body: JSON.stringify({ enabled, count, offlineCount, autoReports, autoParties, removed: false, updatedAt: Date.now() })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online · ' + offlineCount + ' Offline!') : ('✅ Fake-User auf Offline (' + offlineCount + ') gestellt.'));
