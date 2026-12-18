@@ -2912,9 +2912,9 @@
   </div>
 
   
-  <!-- MOD / ADMIN SAFE CUSTOMER MODAL (NO PASSWORDS, NO XTREAM, ONLY SANCTIONS & ADDONS) -->
+  <!-- MOD / ADMIN SAFE CUSTOMER MODAL (NO PASSWORDS, NO XTREAM, ONLY ALLOWED CONTROLS) -->
   <div class="modal-overlay" id="mod-customer-modal">
-    <div class="modal" style="max-width: 560px; width: 95%;">
+    <div class="modal" style="max-width: 680px; width: 95%;">
       <div class="modal-header">
         <div class="modal-title" style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:20px;">🛡️</span>
@@ -2925,24 +2925,66 @@
         </div>
         <button type="button" class="modal-close" onclick="closeModCustomerModal()">&times;</button>
       </div>
-      <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+      <div style="padding:16px 20px; display:flex; flex-direction:column; gap:12px; max-height:76vh; overflow-y:auto;">
+        <!-- ROW 1: Key Laufzeit (read-only) + Account-Status (editable) -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div style="background:rgba(250,204,21,0.06); border:1px solid rgba(250,204,21,0.25); border-radius:12px; padding:11px 14px;">
+            <div style="font-size:10.5px; font-weight:800; color:#facc15; text-transform:uppercase; letter-spacing:0.06em;">⏳ Key-Laufzeit</div>
+            <div id="mod-cust-runtime" style="font-size:15px; font-weight:900; color:#fff; margin-top:4px;">-</div>
+            <div id="mod-cust-runtime-sub" style="font-size:11px; color:#a1a1aa; margin-top:2px;">-</div>
+          </div>
+          <div style="background:rgba(34,197,94,0.06); border:1px solid rgba(34,197,94,0.25); border-radius:12px; padding:11px 14px;">
+            <div style="font-size:10.5px; font-weight:800; color:#4ade80; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">⚡ Account-Status</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="mod-cust-active-select" class="form-control" style="flex:1; font-size:12px; padding:6px 8px;">
+                <option value="1">✅ Aktiviert (Darf schauen)</option>
+                <option value="0">🚫 Gesperrt (Kein Zugriff)</option>
+              </select>
+              <button type="button" class="btn btn-outline" onclick="modSaveAccountStatus()" style="font-size:11.5px; padding:6px 10px; border-color:rgba(74,222,128,0.45); color:#4ade80;">💾</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Party Rolle (max VIP) & Namensfarbe -->
         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px;">
-          <div style="font-size:11.5px; font-weight:800; color:#facc15; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">🧩 Provider &amp; Addons freischalten</div>
+          <div style="font-size:11px; font-weight:800; color:#facc15; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">👑 Party Rolle &amp; Namensfarbe (bis VIP)</div>
+          <div style="display:grid; grid-template-columns: 1.4fr 1fr auto; gap:8px; align-items:center;">
+            <select id="mod-cust-role-select" class="form-control" style="font-size:12px; padding:7px 10px;">
+              <option value="user">Normaler User</option>
+              <option value="vip">💎 VIP</option>
+            </select>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="color" id="mod-cust-color-picker" value="#FFFFFF" oninput="document.getElementById('mod-cust-color-hex').value = this.value.toUpperCase()" style="width:36px; height:32px; border:none; border-radius:6px; background:transparent; cursor:pointer;" />
+              <input type="text" id="mod-cust-color-hex" value="#FFFFFF" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) document.getElementById('mod-cust-color-picker').value = this.value" class="form-control" style="font-size:12px; padding:6px 8px;" />
+            </div>
+            <button type="button" class="btn btn-primary" id="mod-btn-save-role" onclick="modSaveRoleAndColor()" style="font-size:11.5px; padding:7px 12px;">💾 Rolle speichern</button>
+          </div>
+          <div id="mod-role-lock-note" style="display:none; font-size:11px; color:#f87171; margin-top:6px;">🔒 Staff-Rollen (Owner / Admin / Mod) können nicht verändert werden.</div>
+        </div>
+
+        <!-- ROW 3: Aktive Erweiterungen (Addons) -->
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">🧩 Aktive Erweiterungen (Addons)</div>
           <div id="mod-cust-addons-badges" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" id="mod-btn-toggle-anime" onclick="modToggleCustomerAddon('anime')" style="flex:1; font-size:12px; border-color:rgba(168,85,247,0.5); color:#c084fc;">⛩️ Anime &amp; Manga Addon</button>
             <button type="button" class="btn btn-outline" id="mod-btn-toggle-german" onclick="modToggleCustomerAddon('german_providers')" style="flex:1; font-size:12px; border-color:rgba(56,189,248,0.5); color:#38bdf8;">🇩🇪 German Providers</button>
           </div>
         </div>
-        <div style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); border-radius:12px; padding:12px 14px;">
-          <div style="font-size:11.5px; font-weight:800; color:#f87171; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">⚖️ Moderation &amp; Sanktionen</div>
+
+        <!-- ROW 4: Moderation: Warns, Timeout & Bann -->
+        <div style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.22); border-radius:12px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:800; color:#f87171; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">⚖️ Moderation: Warns, Timeout &amp; Bann</div>
           <div id="mod-cust-penalty-status" style="font-size:12px; color:#e4e4e7; margin-bottom:10px;">Keine aktiven Strafen</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('warn')" style="font-size:12px; color:#facc15; border-color:rgba(250,204,21,0.45);">⚠️ +1 Verwarnung</button>
-            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('timeout')" style="font-size:12px; color:#fb923c; border-color:rgba(251,146,60,0.45);">⏳ 3d Timeout</button>
-            <button type="button" class="btn btn-danger" onclick="modSanctionCustomer('ban')" style="font-size:12px;">🚫 Party-Bann</button>
-            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('reset')" style="font-size:12px; color:#4ade80; border-color:rgba(74,222,128,0.45);">♻️ Zurücksetzen</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('warn')" style="font-size:11.5px; color:#facc15; border-color:rgba(250,204,21,0.45);">⚠️ +1 Warn</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('timeout1')" style="font-size:11.5px; color:#fb923c; border-color:rgba(251,146,60,0.45);">⏳ 1T Timeout</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('timeout3')" style="font-size:11.5px; color:#fb923c; border-color:rgba(251,146,60,0.45);">⏳ 3T Timeout</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('timeout7')" style="font-size:11.5px; color:#fb923c; border-color:rgba(251,146,60,0.45);">⏳ 7T Timeout</button>
+            <button type="button" class="btn btn-danger" onclick="modSanctionCustomer('ban')" style="font-size:11.5px;">🚫 Party-Bann</button>
+            <button type="button" class="btn btn-outline" onclick="modSanctionCustomer('reset')" style="font-size:11.5px; color:#4ade80; border-color:rgba(74,222,128,0.45);">♻️ Aufheben</button>
           </div>
+          <input type="text" id="mod-cust-reason" class="form-control" placeholder="Begründung (optional, z.B. Beleidigung im Chat)" style="font-size:12px; padding:7px 10px;" />
         </div>
       </div>
       <div class="modal-actions" style="padding:12px 20px 16px;">
@@ -2976,6 +3018,7 @@ function isAnyModalOpen() {
   let loggedInStaffName = 'Admin';
   let fakePenaltiesCache = {};
   let fakeAddonsCache = {};
+  let fakeRolesCache = {};
   let fakeOnlineConfigCache = { enabled: true, count: 16, offlineCount: 8, removed: false };
   let activeModCustomer = null;
 
@@ -3293,14 +3336,16 @@ function isAnyModalOpen() {
     try {
       if (panelRole === 'mod') {
         try {
-          const [fp, fa, fo] = await Promise.all([
+          const [fp, fa, fo, fr] = await Promise.all([
             fetch(FIREBASE_URL + '/config/fake_penalties.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
             fetch(FIREBASE_URL + '/config/fake_addons.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
-            fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+            fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+            fetch(FIREBASE_URL + '/config/fake_roles.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
           ]);
           fakePenaltiesCache = fp || {};
           fakeAddonsCache = fa || {};
           if (fo && typeof fo === 'object') fakeOnlineConfigCache = fo;
+          fakeRolesCache = fr || {};
         } catch (_) {}
       }
       const [uRes, pRes] = await Promise.all([
@@ -3476,20 +3521,30 @@ function isAnyModalOpen() {
       const addons = ['TMDB'];
       if (addMap.anime !== false && (addMap.anime === true || idx % 3 === 0)) addons.push('Anime & Manga Addon');
       if (addMap.german_providers !== false && (addMap.german_providers === true || idx % 2 === 0)) addons.push('German Providers');
+      const rOver = fakeRolesCache[low] || {};
+      const effRole = rOver.role || (isVip ? 'vip' : 'user');
+      const effColor = rOver.color || (effRole === 'vip' ? '#38BDF8' : '');
+      const isLife = (idx % 9 === 0);
+      const fakeDays = 24 + ((idx * 37) % 320);
+      const expDate = new Date(now + fakeDays * 86400000).toISOString().slice(0, 10);
+      const isActiveAcc = pen.active !== undefined ? Boolean(pen.active) : !pen.banned;
       list.push({
         id: 'fake_' + low,
         username: name,
         email: '',
         password: '',
-        role: isVip ? 'vip' : 'user',
-        active: !pen.banned,
+        role: effRole,
+        role_color: effColor,
+        is_lifetime: isLife,
+        expires_at: isLife ? 'lifetime' : expDate,
+        active: isActiveAcc,
         warns: Number(pen.warns || 0),
         timeoutUntil: Number(pen.timeoutUntil || 0),
         partyBanned: Boolean(pen.banned),
         banned: Boolean(pen.banned),
         active_addons: addons,
         _isFake: true,
-        _fakeOnline: isOnline
+        _fakeOnline: isOnline && isActiveAcc
       });
     }
     return list;
@@ -3499,13 +3554,48 @@ function isAnyModalOpen() {
     const modal = document.getElementById('mod-customer-modal');
     const nameEl = document.getElementById('mod-cust-name');
     const subEl = document.getElementById('mod-cust-sub');
+    const runEl = document.getElementById('mod-cust-runtime');
+    const runSub = document.getElementById('mod-cust-runtime-sub');
+    const actSel = document.getElementById('mod-cust-active-select');
+    const roleSel = document.getElementById('mod-cust-role-select');
+    const colPick = document.getElementById('mod-cust-color-picker');
+    const colHex = document.getElementById('mod-cust-color-hex');
+    const roleBtn = document.getElementById('mod-btn-save-role');
+    const lockNote = document.getElementById('mod-role-lock-note');
     const addonsEl = document.getElementById('mod-cust-addons-badges');
     const penEl = document.getElementById('mod-cust-penalty-status');
+
     if (nameEl) nameEl.textContent = u.username;
     const isOnline = u._isFake ? u._fakeOnline : getUserPresence(u).isOnline;
-    if (subEl) subEl.textContent = (isOnline ? '🟢 Online im Player' : '⚪ Offline') + (u.role === 'vip' ? ' · 💎 VIP' : '');
+    const uRole = String(u.role || 'user').toLowerCase();
+    const isStaff = uRole === 'owner' || uRole === 'admin' || uRole === 'mod' || uRole === 'moderator' || String(u.username || '').toLowerCase() === 'paco';
+    if (subEl) subEl.textContent = (isOnline ? '🟢 Online im Player' : '⚪ Offline') + (uRole === 'vip' ? ' · 💎 VIP' : (isStaff ? ' · 🛡️ Staff' : ''));
+
+    // Key Laufzeit (read-only)
+    const expStr = u.expires_at || getDefaultTrialDate(30);
+    if (u.is_lifetime || expStr === 'lifetime' || expStr.startsWith('2099') || expStr.startsWith('2100')) {
+      if (runEl) runEl.textContent = '👑 Lifetime';
+      if (runSub) runSub.textContent = 'Unbegrenzter Vollzugriff';
+    } else {
+      const expD = new Date(expStr + 'T23:59:59');
+      const dLeft = Math.ceil((expD.getTime() - Date.now()) / 86400000);
+      if (runEl) runEl.textContent = dLeft > 0 ? (dLeft + ' Tage übrig') : '⚠️ Abgelaufen';
+      if (runSub) runSub.textContent = 'Gültig bis: ' + expStr;
+    }
+
+    if (actSel) actSel.value = u.active === false ? '0' : '1';
+    if (roleSel) {
+      roleSel.value = uRole === 'vip' ? 'vip' : 'user';
+      roleSel.disabled = isStaff;
+    }
+    const curColor = u.role_color || u.roleColor || (uRole === 'vip' ? '#38BDF8' : '#FFFFFF');
+    if (colPick && /^#[0-9a-fA-F]{6}$/.test(curColor)) colPick.value = curColor;
+    if (colHex) colHex.value = curColor;
+    if (roleBtn) roleBtn.disabled = isStaff;
+    if (lockNote) lockNote.style.display = isStaff ? 'block' : 'none';
+
     const curAddons = Array.isArray(u.active_addons) ? u.active_addons : ['TMDB'];
-    const hasAnime = curAddons.some(a => String(a).toLowerCase().includes('anime'));
+    const hasAnime = curAddons.some(a => String(a).toLowerCase().includes('anime') || String(a).toLowerCase().includes('aniworld'));
     const hasGerman = curAddons.some(a => String(a).toLowerCase().includes('german'));
     if (addonsEl) {
       addonsEl.innerHTML = curAddons.map(a => '<span class="status-badge active" style="font-size:11px;">' + escapeHtml(a) + '</span>').join('');
@@ -3523,18 +3613,80 @@ function isAnyModalOpen() {
     }
     if (modal) modal.classList.add('open');
   }
+
   function closeModCustomerModal() {
     const modal = document.getElementById('mod-customer-modal');
     if (modal) modal.classList.remove('open');
   }
+
+  async function modSaveAccountStatus() {
+    const u = activeModCustomer;
+    if (!u) return;
+    const isActive = document.getElementById('mod-cust-active-select')?.value === '1';
+    try {
+      if (u._isFake) {
+        const low = u.username.toLowerCase();
+        fakePenaltiesCache[low] = Object.assign({}, fakePenaltiesCache[low] || {}, { active: isActive, banned: !isActive });
+        await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(low) + '.json', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: isActive, banned: !isActive, updatedAt: Date.now() })
+        });
+      } else {
+        await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '.json', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active: isActive })
+        });
+      }
+      u.active = isActive;
+      await logActivity(loggedInStaffName, 'hat Account-Status von ' + u.username + ' auf ' + (isActive ? 'Aktiviert' : 'Gesperrt') + ' gestellt.');
+      showToast(isActive ? ('✅ ' + u.username + ' aktiviert!') : ('🚫 ' + u.username + ' gesperrt!'));
+      openModCustomerModal(u);
+      renderTable(allUsers);
+    } catch (e) { showToast('Fehler: ' + e.message, true); }
+  }
+
+  async function modSaveRoleAndColor() {
+    const u = activeModCustomer;
+    if (!u) return;
+    const uRole = String(u.role || 'user').toLowerCase();
+    if (uRole === 'owner' || uRole === 'admin' || uRole === 'mod' || uRole === 'moderator') {
+      showToast('🔒 Staff-Rollen dürfen nicht geändert werden!', true);
+      return;
+    }
+    const nextRole = document.getElementById('mod-cust-role-select')?.value === 'vip' ? 'vip' : 'user';
+    const nextColor = (document.getElementById('mod-cust-color-hex')?.value || '#FFFFFF').trim();
+    try {
+      if (u._isFake) {
+        const low = u.username.toLowerCase();
+        fakeRolesCache[low] = { role: nextRole, color: nextColor, updatedAt: Date.now() };
+        await fetch(FIREBASE_URL + '/config/fake_roles/' + encodeURIComponent(low) + '.json', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fakeRolesCache[low])
+        });
+      } else {
+        await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '.json', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: nextRole, role_color: nextColor, roleColor: nextColor })
+        });
+      }
+      u.role = nextRole;
+      u.role_color = nextColor;
+      u.roleColor = nextColor;
+      await logActivity(loggedInStaffName, 'hat Rolle von ' + u.username + ' auf ' + nextRole.toUpperCase() + ' (' + nextColor + ') geändert.');
+      showToast('✅ Rolle & Farbe für ' + u.username + ' gespeichert!');
+      openModCustomerModal(u);
+      renderTable(allUsers);
+    } catch (e) { showToast('Fehler: ' + e.message, true); }
+  }
+
   async function modToggleCustomerAddon(kind) {
     const u = activeModCustomer;
     if (!u) return;
     const curAddons = Array.isArray(u.active_addons) ? [...u.active_addons] : ['TMDB'];
     const isGerman = kind === 'german_providers';
     const label = isGerman ? 'German Providers' : 'Anime & Manga Addon';
-    const hasIt = curAddons.some(a => isGerman ? String(a).toLowerCase().includes('german') : String(a).toLowerCase().includes('anime'));
-    const nextAddons = hasIt ? curAddons.filter(a => !(isGerman ? String(a).toLowerCase().includes('german') : String(a).toLowerCase().includes('anime'))) : [...curAddons, label];
+    const hasIt = curAddons.some(a => isGerman ? String(a).toLowerCase().includes('german') : (String(a).toLowerCase().includes('anime') || String(a).toLowerCase().includes('aniworld')));
+    const nextAddons = hasIt ? curAddons.filter(a => !(isGerman ? String(a).toLowerCase().includes('german') : (String(a).toLowerCase().includes('anime') || String(a).toLowerCase().includes('aniworld')))) : [...curAddons, label];
     try {
       if (u._isFake) {
         const low = u.username.toLowerCase();
@@ -3545,21 +3697,23 @@ function isAnyModalOpen() {
         await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(u.id) + '/remote_cmd.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: hasIt ? 'remove_addon' : (isGerman ? 'push_german_providers' : 'push_addon'), kind: kind, ts: Date.now() }) });
       }
       u.active_addons = nextAddons;
-      await logActivity(loggedInStaffName, (hasIt ? 'hat ' : 'hat ') + label + ' bei ' + u.username + (hasIt ? ' entfernt.' : ' freigeschaltet.'));
+      await logActivity(loggedInStaffName, 'hat ' + label + ' bei ' + u.username + (hasIt ? ' entfernt.' : ' freigeschaltet.'));
       showToast((hasIt ? '🗑️ ' : '✅ ') + label + ' bei ' + u.username + (hasIt ? ' entfernt!' : ' freigeschaltet!'));
       openModCustomerModal(u);
       renderTable(allUsers);
     } catch (e) { showToast('Fehler: ' + e.message, true); }
   }
+
   async function modSanctionCustomer(action) {
     const u = activeModCustomer;
     if (!u) return;
     if (action === 'warn') {
       await warnUserFromReport(u.username);
       u.warns = (u.warns || 0) + 1;
-    } else if (action === 'timeout') {
-      await timeoutUserFromReport(u.username, 3);
-      u.timeoutUntil = Date.now() + 3 * 86400000;
+    } else if (action === 'timeout1' || action === 'timeout3' || action === 'timeout7') {
+      const days = action === 'timeout1' ? 1 : (action === 'timeout7' ? 7 : 3);
+      await timeoutUserFromReport(u.username, days);
+      u.timeoutUntil = Date.now() + days * 86400000;
     } else if (action === 'ban') {
       await banUserFromReport(u.username);
       u.partyBanned = true; u.banned = true;
@@ -3579,6 +3733,8 @@ function isAnyModalOpen() {
     renderTable(allUsers);
   }
   window.closeModCustomerModal = closeModCustomerModal;
+  window.modSaveAccountStatus = modSaveAccountStatus;
+  window.modSaveRoleAndColor = modSaveRoleAndColor;
   window.modToggleCustomerAddon = modToggleCustomerAddon;
   window.modSanctionCustomer = modSanctionCustomer;
   function renderTable(users) {
@@ -3589,17 +3745,28 @@ function isAnyModalOpen() {
     const isModView = panelRole === 'mod';
     if (isModView) {
       const allFakes = buildBlendedFakeCustomers();
+      const totalMerged = allUsers.length + allFakes.length;
       const fakeOnCount = allFakes.filter(f => f._fakeOnline).length;
       const realOnCount = allUsers.filter(x => getUserPresence(x).isOnline).length;
-      const stTot = document.getElementById('stat-total');
-      const stOn = document.getElementById('stat-online');
-      const navCnt = document.getElementById('nav-customers-count');
-      if (stTot) stTot.textContent = String(allUsers.length + allFakes.length);
-      if (stOn) stOn.textContent = String(realOnCount + fakeOnCount);
-      if (navCnt) navCnt.textContent = String(allUsers.length + allFakes.length);
+      const totalOn = realOnCount + fakeOnCount;
+      ['stat-total', 'stat-total-users', 'kpi-total-users', 'nav-customers-count', 'customers-count-badge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = String(totalMerged); });
+      ['stat-online', 'stat-online-users', 'kpi-online-users'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = String(totalOn); });
+      document.querySelectorAll('.kpi-box').forEach(b => {
+        const lbl = (b.querySelector('.kpi-label')?.textContent || '').toLowerCase();
+        const val = b.querySelector('.kpi-val');
+        const sub = b.querySelector('.kpi-sub');
+        if (lbl.includes('kunden') && val) { val.textContent = String(totalMerged); if (sub) sub.textContent = totalMerged + ' aktiv'; }
+        if (lbl.includes('online') && val) { val.textContent = String(totalOn); if (sub) sub.textContent = totalOn + ' aktiv im Player'; }
+      });
+      document.querySelectorAll('.nav-pill').forEach(p => { if ((p.textContent || '').toLowerCase().includes('kunden')) { const sp = p.querySelector('.sb-pill'); if (sp) sp.textContent = String(totalMerged); } });
       const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const fakeList = allFakes.filter(fu => !q || fu.username.toLowerCase().includes(q));
-      users = [...(users || []), ...fakeList];
+      users = [...(users || []), ...fakeList].sort((a, b) => {
+        const onA = a._isFake ? (a._fakeOnline ? 1 : 0) : (getUserPresence(a).isOnline ? 1 : 0);
+        const onB = b._isFake ? (b._fakeOnline ? 1 : 0) : (getUserPresence(b).isOnline ? 1 : 0);
+        if (onA !== onB) return onB - onA;
+        return String(a.username || '').localeCompare(String(b.username || ''));
+      });
     }
 
     if (!users || users.length === 0) {
@@ -3681,7 +3848,7 @@ function isAnyModalOpen() {
             </div>
           </div>
           ${activityHtml ? '<div class="cc-activity">' + activityHtml + '</div>' : ''}
-          ${isModView ? '' : `<div class="cc-metrics">
+          ${isModView ? `<div class="cc-metrics">${runtimeCompact}</div>` : `<div class="cc-metrics">
             ${runtimeCompact}
             <span class="cc-pill ${hwids.length > 0 ? 'green' : 'muted'}">📱 ${hwids.length}/${maxDev}</span>
             <span class="cc-pill blue" title="${escapeHtml(u.xtream_url || '')}">📺 ${escapeHtml(serverClean)}</span>
@@ -6109,9 +6276,9 @@ function isAnyModalOpen() {
       }
     });
     // Hide Live-Logs nav button if present
-    document.querySelectorAll('.nav-pill').forEach(btn => {
+    document.querySelectorAll('.nav-pill, .btn-primary, a.nav-pill').forEach(btn => {
       const t = (btn.textContent || '').toLowerCase();
-      if (t.includes('live-logs') || t.includes('chat') || t.includes('push') || t.includes('keys') || t.includes('updater') || t.includes('optik')) {
+      if (t.includes('live-logs') || t.includes('chat') || t.includes('push') || t.includes('keys') || t.includes('updater') || t.includes('optik') || t.includes('shop') || t.includes('neuer kunde')) {
         btn.style.display = isMod ? 'none' : '';
       }
     });
