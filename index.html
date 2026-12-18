@@ -1840,6 +1840,7 @@
           <button type="button" class="nav-pill" id="btn-open-licenses" onclick="openLicensesModal()"><span>🔑</span> Keys</button>
           <button type="button" class="nav-pill" id="btn-open-updater" onclick="openUpdateModal()"><span>🚀</span> Updater</button>
           <button type="button" class="nav-pill" id="btn-open-shop-settings" onclick="openShopModal()"><span>🛒</span> Shop</button>
+          <button type="button" class="nav-pill" id="btn-open-fake-online" onclick="openFakeOnlineModal()" title="Fake-Online-User für Party-Optik steuern"><span>👥</span> Optik</button>
         </nav>
 
         <div class="nav-actions">
@@ -2151,8 +2152,85 @@
       <div class="modal-actions" style="justify-content: space-between;">
         <button type="button" class="btn btn-danger" id="cockpit-btn-delete" style="font-size: 11.5px;">🗑️ Kunde löschen</button>
         <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline" id="cockpit-btn-categories" onclick="openAdminCategoriesModal(activeCockpitUserId)" style="font-size: 11.5px; border-color: rgba(56,189,248,0.45); color: #38bdf8;">📂 Kategorien</button>
           <button type="button" class="btn btn-outline" id="cockpit-btn-edit" style="font-size: 11.5px;">✏️ Bearbeiten</button>
           <button type="button" class="btn btn-outline" onclick="closeCustomerCockpit()" style="font-size: 11.5px;">Schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- FAKE ONLINE USER OPTIK MODAL -->
+  <div class="modal-overlay" id="fake-online-modal">
+    <div class="modal" style="max-width: 440px; width: 94%;">
+      <div class="modal-header">
+        <div class="modal-title" style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">👥</span>
+          <div>
+            <div style="font-size:15.5px; font-weight:900; color:#fff;">Party-Optik: Fake-Online-User</div>
+            <div style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Live steuerbar für alle Player (PC &amp; Fire TV)</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeFakeOnlineModal()">&times;</button>
+      </div>
+      <div style="padding: 18px 20px; display:flex; flex-direction:column; gap:14px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+            <span>Fake-Online-User aktivieren</span>
+            <input type="checkbox" id="fake-online-enabled" checked style="width:18px; height:18px; accent-color:#facc15; cursor:pointer;" />
+          </label>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="fake-online-count">Anzahl Online-User (0 – 24): <b id="fake-online-count-label" style="color:#facc15;">12</b></label>
+          <input type="range" id="fake-online-count" min="0" max="24" value="12" oninput="document.getElementById('fake-online-count-label').textContent = this.value" style="width:100%; accent-color:#facc15; cursor:pointer;" />
+          <div style="font-size:11px; color:#71717a; margin-top:4px;">Schwankt automatisch leicht (±1) &amp; wechselt Streams/Filme/Musik alle paar Minuten. Im Admin Panel siehst du weiterhin nur echte Kunden.</div>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeFakeOnlineModal()">Abbrechen</button>
+        <button type="button" class="btn btn-primary" id="btn-save-fake-online" onclick="saveFakeOnlineSettings()">💾 Speichern</button>
+      </div>
+    </div>
+  </div>
+
+<!-- ADMIN KATEGORIEN-MANAGER MODAL -->
+  <div class="modal-overlay" id="admin-categories-modal">
+    <div class="modal" style="max-width: 660px; width: 95%;">
+      <div class="modal-header">
+        <div class="modal-title" style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">📂</span>
+          <div>
+            <div style="font-size:16px; font-weight:900; color:#fff;">Kategorien verwalten</div>
+            <div id="admin-cat-subtitle" style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Kunde wird geladen...</div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeAdminCategoriesModal()">&times;</button>
+      </div>
+      <div style="padding: 16px 20px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="admin-cat-tabs">
+          <button type="button" class="btn btn-outline" id="admin-cat-tab-movies" onclick="switchAdminCatTab('movies')" style="flex:1; min-width:120px; justify-content:center;">🎬 Filme <span id="admin-cat-badge-movies" class="status-badge" style="margin-left:6px; font-size:10.5px;">0/0</span></button>
+          <button type="button" class="btn btn-outline" id="admin-cat-tab-series" onclick="switchAdminCatTab('series')" style="flex:1; min-width:120px; justify-content:center;">📺 Serien <span id="admin-cat-badge-series" class="status-badge" style="margin-left:6px; font-size:10.5px;">0/0</span></button>
+          <button type="button" class="btn btn-outline" id="admin-cat-tab-live" onclick="switchAdminCatTab('live')" style="flex:1; min-width:120px; justify-content:center;">📡 Live TV <span id="admin-cat-badge-live" class="status-badge" style="margin-left:6px; font-size:10.5px;">0/0</span></button>
+        </div>
+
+        <input type="text" id="admin-cat-search" class="form-input" placeholder="🔍 Kategorie suchen..." oninput="renderAdminCatList()" style="width:100%;" />
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" onclick="adminCatHideAll()" style="padding:6px 12px; font-size:12px; background:#2563eb; border-color:#2563eb; color:#fff;">Alle ausblenden</button>
+          <button type="button" class="btn btn-primary" onclick="adminCatShowAll()" style="padding:6px 12px; font-size:12px; background:#2563eb; border-color:#2563eb; color:#fff;">Alle einblenden</button>
+          <button type="button" class="btn btn-primary" onclick="adminCatInvert()" style="padding:6px 12px; font-size:12px; background:#2563eb; border-color:#2563eb; color:#fff;">Umkehren</button>
+          <button type="button" class="btn btn-outline" onclick="adminCatResetCooldown()" style="padding:6px 10px; font-size:11.5px; margin-left:auto; color:#facc15; border-color:rgba(250,204,21,0.4);" title="30-Minuten-Sperre für diesen Kunden sofort aufheben">⏱️ Cooldown reset</button>
+        </div>
+
+        <div id="admin-cat-list" style="max-height: 350px; overflow-y:auto; border:1px solid rgba(255,255,255,0.08); border-radius:12px; background:rgba(0,0,0,0.28); padding:8px; display:flex; flex-direction:column; gap:4px;">
+          <div style="text-align:center; color:#a1a1aa; padding:32px;">Lade Kategorien...</div>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between; align-items:center;">
+        <div id="admin-cat-footer-info" style="font-size:12px; color:#a1a1aa;">0 ausgeblendet</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeAdminCategoriesModal()">Abbrechen</button>
+          <button type="button" class="btn btn-primary" id="admin-cat-save-btn" onclick="saveAdminCategories()" style="background:#2563eb; border-color:#2563eb; color:#fff; font-weight:800;">💾 Übernehmen</button>
         </div>
       </div>
     </div>
@@ -3821,8 +3899,12 @@ function isAnyModalOpen() {
       if (existingId && !adminChangedMaxDev && Number(existingRecord.max_devices || 1) > finalMaxDevices) {
         finalMaxDevices = Number(existingRecord.max_devices);
       }
-      if (existingId && !pendingResetHwids && Array.isArray(existingRecord.hwids)) {
-        const merged = new Set([...finalHwids, ...existingRecord.hwids.map(x => String(x || '').trim()).filter(Boolean)]);
+      if (existingId && !pendingResetHwids) {
+        const existingList = Array.isArray(existingRecord.hwids) ? existingRecord.hwids : [];
+        const fallbackSingle = [existingRecord.hwid, existingRecord.mac, existingRecord.last_hwid]
+          .map(x => String(x || '').trim().toUpperCase())
+          .filter(x => /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(x));
+        const merged = new Set([...finalHwids, ...existingList.map(x => String(x || '').trim().toUpperCase()).filter(Boolean), ...fallbackSingle]);
         finalHwids = Array.from(merged);
       }
 
@@ -5725,8 +5807,264 @@ function isAnyModalOpen() {
   if (savedPass === ADMIN_PASS_DEFAULT || savedPass === '1337' || savedPass === 'admin') {
     unlockPanel();
   }
-})();
+  // ── ADMIN KATEGORIEN-MANAGER ──
+  let adminCatUserId = null;
+  let adminCatActiveTab = 'movies';
+  let adminCatData = { movies: [], series: [], live: [] };
+  let adminCatHiddenSet = new Set();
 
+  async function openAdminCategoriesModal(userId) {
+    if (!userId) return;
+    adminCatUserId = userId;
+    adminCatActiveTab = 'movies';
+    const u = allUsers.find(x => x.id === userId);
+    const sub = document.getElementById('admin-cat-subtitle');
+    if (sub) sub.textContent = 'Kunde: ' + (u ? u.username : userId) + ' · Live-Sync zu PC & Fire TV (kein Cooldown für Admin)';
+    const searchEl = document.getElementById('admin-cat-search');
+    if (searchEl) searchEl.value = '';
+    const listEl = document.getElementById('admin-cat-list');
+    if (listEl) listEl.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:34px;">⏳ Lade Kategorien aus Firebase...</div>';
+
+    const modal = document.getElementById('admin-categories-modal');
+    if (modal) modal.classList.add('active');
+
+    try {
+      const [availRes, syncRes] = await Promise.all([
+        fetch(FIREBASE_URL + '/users/' + encodeURIComponent(userId) + '/available_categories.json?t=' + Date.now(), { cache: 'no-store' }),
+        fetch(FIREBASE_URL + '/users/' + encodeURIComponent(userId) + '/user_sync.json?t=' + Date.now(), { cache: 'no-store' })
+      ]);
+      const avail = availRes.ok ? await availRes.json() : null;
+      const sync = syncRes.ok ? await syncRes.json() : null;
+
+      adminCatData = {
+        movies: (avail && Array.isArray(avail.movies)) ? avail.movies : [],
+        series: (avail && Array.isArray(avail.series)) ? avail.series : [],
+        live: (avail && Array.isArray(avail.live)) ? avail.live : [],
+      };
+      adminCatHiddenSet = new Set(
+        (sync && Array.isArray(sync.hidden_categories)) ? sync.hidden_categories.map(String) : []
+      );
+      updateAdminCatBadges();
+      switchAdminCatTab('movies');
+    } catch (e) {
+      if (listEl) listEl.innerHTML = '<div style="text-align:center; color:#f87171; padding:30px;">Fehler beim Laden: ' + escapeHtml(String(e)) + '</div>';
+    }
+  }
+
+  function closeAdminCategoriesModal() {
+    const modal = document.getElementById('admin-categories-modal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  function isAdminCatHidden(item) {
+    return adminCatHiddenSet.has(item.name) || adminCatHiddenSet.has(String(item.id));
+  }
+
+  function updateAdminCatBadges() {
+    ['movies', 'series', 'live'].forEach(tab => {
+      const list = adminCatData[tab] || [];
+      const hidden = list.filter(isAdminCatHidden).length;
+      const badge = document.getElementById('admin-cat-badge-' + tab);
+      if (badge) {
+        badge.textContent = hidden + '/' + list.length;
+        badge.style.background = hidden > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(34,197,94,0.18)';
+        badge.style.color = hidden > 0 ? '#f87171' : '#4ade80';
+      }
+    });
+    const curList = adminCatData[adminCatActiveTab] || [];
+    const curHidden = curList.filter(isAdminCatHidden).length;
+    const footer = document.getElementById('admin-cat-footer-info');
+    if (footer) footer.textContent = curHidden + ' von ' + curList.length + ' ausgeblendet';
+  }
+
+  function switchAdminCatTab(tab) {
+    adminCatActiveTab = tab;
+    ['movies', 'series', 'live'].forEach(t => {
+      const btn = document.getElementById('admin-cat-tab-' + t);
+      if (!btn) return;
+      if (t === tab) {
+        btn.style.borderColor = '#3b82f6';
+        btn.style.background = 'rgba(59,130,246,0.18)';
+        btn.style.color = '#fff';
+      } else {
+        btn.style.borderColor = 'rgba(255,255,255,0.12)';
+        btn.style.background = 'transparent';
+        btn.style.color = '#a1a1aa';
+      }
+    });
+    updateAdminCatBadges();
+    renderAdminCatList();
+  }
+
+  function renderAdminCatList() {
+    const listEl = document.getElementById('admin-cat-list');
+    if (!listEl) return;
+    const q = (document.getElementById('admin-cat-search')?.value || '').trim().toLowerCase();
+    const list = adminCatData[adminCatActiveTab] || [];
+    if (list.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:34px; line-height:1.5;">Noch keine Kategorien für diesen Kunden synchronisiert.<br><span style="font-size:11.5px; color:#71717a;">Sobald sich der Kunde einmal im Player v2.8.1+ einloggt, erscheinen hier automatisch alle seine Xtream-Kategorien.</span></div>';
+      return;
+    }
+    const filtered = q ? list.filter(c => String(c.name || '').toLowerCase().includes(q)) : list;
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:24px;">Keine Kategorie gefunden.</div>';
+      return;
+    }
+    listEl.innerHTML = filtered.map((c, idx) => {
+      const hidden = isAdminCatHidden(c);
+      const checked = !hidden;
+      const safeName = escapeHtml(c.name || '');
+      const encName = encodeURIComponent(c.name || '');
+      const encId = encodeURIComponent(String(c.id || ''));
+      return '<label style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:pointer; background:' +
+        (checked ? 'rgba(59,130,246,0.10)' : 'transparent') + '; border:1px solid ' +
+        (checked ? 'rgba(59,130,246,0.28)' : 'rgba(255,255,255,0.04)') + ';">' +
+        '<input type="checkbox" ' + (checked ? 'checked' : '') + ' data-n="' + encName + '" data-i="' + encId + '" onchange="toggleAdminCatItem(decodeURIComponent(this.dataset.n), decodeURIComponent(this.dataset.i))" style="width:16px; height:16px; accent-color:#3b82f6; cursor:pointer;" />' +
+        '<span style="font-size:13px; font-weight:600; color:' + (checked ? '#f4f4f5' : '#71717a') + ';">' + safeName + '</span>' +
+        '</label>';
+    }).join('');
+  }
+
+  function toggleAdminCatItem(name, id) {
+    if (adminCatHiddenSet.has(name) || adminCatHiddenSet.has(id)) {
+      adminCatHiddenSet.delete(name);
+      adminCatHiddenSet.delete(id);
+    } else {
+      adminCatHiddenSet.add(name);
+    }
+    updateAdminCatBadges();
+    renderAdminCatList();
+  }
+
+  function adminCatHideAll() {
+    (adminCatData[adminCatActiveTab] || []).forEach(c => adminCatHiddenSet.add(c.name));
+    updateAdminCatBadges();
+    renderAdminCatList();
+  }
+
+  function adminCatShowAll() {
+    (adminCatData[adminCatActiveTab] || []).forEach(c => {
+      adminCatHiddenSet.delete(c.name);
+      adminCatHiddenSet.delete(String(c.id));
+    });
+    updateAdminCatBadges();
+    renderAdminCatList();
+  }
+
+  function adminCatInvert() {
+    (adminCatData[adminCatActiveTab] || []).forEach(c => {
+      if (isAdminCatHidden(c)) {
+        adminCatHiddenSet.delete(c.name);
+        adminCatHiddenSet.delete(String(c.id));
+      } else {
+        adminCatHiddenSet.add(c.name);
+      }
+    });
+    updateAdminCatBadges();
+    renderAdminCatList();
+  }
+
+  async function adminCatResetCooldown() {
+    if (!adminCatUserId) return;
+    try {
+      await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(adminCatUserId) + '/user_sync.json', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ categories_last_saved_at: 0 })
+      });
+      showToast('⏱️ 30-Minuten-Cooldown für diesen Kunden zurückgesetzt!');
+    } catch (e) {
+      showToast('Fehler beim Zurücksetzen: ' + e, true);
+    }
+  }
+
+  async function saveAdminCategories() {
+    if (!adminCatUserId) return;
+    const btn = document.getElementById('admin-cat-save-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Speichere...'; }
+    try {
+      const now = Date.now();
+      const res = await fetch(FIREBASE_URL + '/users/' + encodeURIComponent(adminCatUserId) + '/user_sync.json', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hidden_categories: Array.from(adminCatHiddenSet),
+          hidden_categories_updated_at: now,
+          updated_at: now
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      showToast('✅ Kategorien gespeichert & live zum Kunden-Player synchronisiert!');
+      closeAdminCategoriesModal();
+    } catch (e) {
+      showToast('Fehler beim Speichern: ' + e, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Übernehmen'; }
+    }
+  }
+
+  // ── FAKE ONLINE USER OPTIK CONTROL ──
+  async function openFakeOnlineModal() {
+    const modal = document.getElementById('fake-online-modal');
+    if (modal) modal.classList.add('active');
+    try {
+      const res = await fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (d && typeof d === 'object') {
+          const en = document.getElementById('fake-online-enabled');
+          const cnt = document.getElementById('fake-online-count');
+          const lbl = document.getElementById('fake-online-count-label');
+          if (en && typeof d.enabled === 'boolean') en.checked = d.enabled;
+          if (cnt && typeof d.count === 'number') {
+            cnt.value = String(d.count);
+            if (lbl) lbl.textContent = String(d.count);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function closeFakeOnlineModal() {
+    const modal = document.getElementById('fake-online-modal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  async function saveFakeOnlineSettings() {
+    const btn = document.getElementById('btn-save-fake-online');
+    if (btn) { btn.disabled = true; btn.textContent = 'Speichere...'; }
+    try {
+      const enabled = Boolean(document.getElementById('fake-online-enabled')?.checked);
+      const count = Math.max(0, Math.min(24, parseInt(document.getElementById('fake-online-count')?.value || '12', 10) || 0));
+      const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled, count, updatedAt: Date.now() })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online-User in Party!') : '✅ Fake-Online-User deaktiviert.');
+      closeFakeOnlineModal();
+    } catch (e) {
+      showToast('Fehler beim Speichern: ' + e, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '💾 Speichern'; }
+    }
+  }
+
+  window.openAdminCategoriesModal = openAdminCategoriesModal;
+  window.closeAdminCategoriesModal = closeAdminCategoriesModal;
+  window.switchAdminCatTab = switchAdminCatTab;
+  window.renderAdminCatList = renderAdminCatList;
+  window.toggleAdminCatItem = toggleAdminCatItem;
+  window.adminCatHideAll = adminCatHideAll;
+  window.adminCatShowAll = adminCatShowAll;
+  window.adminCatInvert = adminCatInvert;
+  window.adminCatResetCooldown = adminCatResetCooldown;
+  window.saveAdminCategories = saveAdminCategories;
+  window.openFakeOnlineModal = openFakeOnlineModal;
+  window.closeFakeOnlineModal = closeFakeOnlineModal;
+  window.saveFakeOnlineSettings = saveFakeOnlineSettings;
+})();
 </script>
 </body>
 </html>
