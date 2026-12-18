@@ -2194,6 +2194,21 @@
           <input type="range" id="fake-online-count" min="0" max="60" value="12" oninput="document.getElementById('fake-online-count-label').textContent = this.value" style="width:100%; accent-color:#facc15; cursor:pointer;" />
           <div style="font-size:11.5px; color:#71717a; margin-top:4px;">Schalter AUS = Fake-User gehen auf <b>Offline</b>. „Alle löschen“ = entfernt alle Fake-User komplett aus Online &amp; Offline.</div>
         </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="fake-offline-count">Anzahl Offline-User (0 – 40): <b id="fake-offline-count-label" style="color:#a1a1aa;">8</b></label>
+          <input type="range" id="fake-offline-count" min="0" max="40" value="8" oninput="document.getElementById('fake-offline-count-label').textContent = this.value" style="width:100%; accent-color:#a1a1aa; cursor:pointer;" />
+          <div style="font-size:11.5px; color:#71717a; margin-top:4px;">Begrenzt wie viele Fake-User in der <b>Offline</b>-Liste angezeigt werden (nicht alle 60!).</div>
+        </div>
+        <div class="form-group" style="margin:0; padding:10px 12px; border-radius:10px; background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.2);">
+          <label class="form-label" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin:0;">
+            <span>🚨 Auto-Meldungen (Fake-User melden sich ab &amp; zu selbst für Mods/Admins)</span>
+            <input type="checkbox" id="fake-auto-reports" checked style="width:18px; height:18px; accent-color:#ef4444; cursor:pointer;" />
+          </label>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; color:#a1a1aa;">Mods können Verwarnungen, Timeouts &amp; Banns vergeben — wirkt 100 % echt!</span>
+            <button type="button" class="btn btn-outline" id="btn-send-fake-report" onclick="sendFakeReportNow()" style="padding:5px 10px; font-size:11.5px; border-color:rgba(239,68,68,0.45); color:#f87171;">🚨 Jetzt 1 Fake-Meldung senden</button>
+          </div>
+        </div>
         <div class="modal-actions" style="justify-content:space-between; padding:12px 0 0; border-top:1px solid rgba(255,255,255,0.08); flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-danger" id="btn-delete-fake-online" onclick="deleteAllFakeOnlineUsers()" style="font-size:11.5px;">🗑️ Alle Fake-User löschen</button>
           <div style="display:flex; gap:8px;">
@@ -5543,7 +5558,14 @@ function isAnyModalOpen() {
   async function warnUserFromReport(username) {
     const u = allUsers.find(x => x.username.toLowerCase() === username.toLowerCase() || x.account_username?.toLowerCase() === username.toLowerCase());
     if (!u) {
-      showToast("Nutzer '" + username + "' nicht in Datenbank gefunden!", true);
+      const key = username.toLowerCase();
+      let cur = {};
+      try { const r = await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json'); if (r.ok) cur = (await r.json()) || {}; } catch (_) {}
+      const newWarns = (cur.warns || 0) + 1;
+      if (!confirm("Nutzer '" + username + "' verwarnen? Aktuelle Verwarnungen: " + (cur.warns || 0) + " ➔ Neu: " + newWarns)) return;
+      await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ warns: newWarns, updatedAt: Date.now() }) });
+      await logActivity('Admin', "hat Nutzer '" + username + "' verwarnt (Warns: " + newWarns + ").");
+      showToast("⚠️ Nutzer '" + username + "' verwarnt! (Jetzt " + newWarns + " Verwarnungen)");
       return;
     }
     const newWarns = (u.warns || 0) + 1;
@@ -5565,7 +5587,12 @@ function isAnyModalOpen() {
   async function timeoutUserFromReport(username, days = 3) {
     const u = allUsers.find(x => x.username.toLowerCase() === username.toLowerCase() || x.account_username?.toLowerCase() === username.toLowerCase());
     if (!u) {
-      showToast("Nutzer '" + username + "' nicht in Datenbank gefunden!", true);
+      const key = username.toLowerCase();
+      const timeoutUntil = Date.now() + days * 24 * 60 * 60 * 1000;
+      if (!confirm("Nutzer '" + username + "' für " + days + " Tage aus der Party ausschließen (Timeout)?")) return;
+      await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timeoutUntil, updatedAt: Date.now() }) });
+      await logActivity('Admin', "hat Nutzer '" + username + "' für " + days + " Tage getimeoutet.");
+      showToast("⏳ Nutzer '" + username + "' für " + days + " Tage getimeoutet!");
       return;
     }
     const timeoutUntil = Date.now() + days * 24 * 60 * 60 * 1000;
@@ -5587,7 +5614,11 @@ function isAnyModalOpen() {
   async function banUserFromReport(username) {
     const u = allUsers.find(x => x.username.toLowerCase() === username.toLowerCase() || x.account_username?.toLowerCase() === username.toLowerCase());
     if (!u) {
-      showToast("Nutzer '" + username + "' nicht in Datenbank gefunden!", true);
+      const key = username.toLowerCase();
+      if (!confirm("Nutzer '" + username + "' DAUERHAFT aus Watch Parties verbannen?")) return;
+      await fetch(FIREBASE_URL + '/config/fake_penalties/' + encodeURIComponent(key) + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ banned: true, updatedAt: Date.now() }) });
+      await logActivity('Admin', "hat Nutzer '" + username + "' dauerhaft aus Party gebannt.");
+      showToast("🚫 Nutzer '" + username + "' erfolgreich gebannt!");
       return;
     }
     if (!confirm("Nutzer '" + username + "' DAUERHAFT aus Watch Parties verbannen?")) return;
@@ -6108,6 +6139,13 @@ function isAnyModalOpen() {
             cnt.value = String(d.count);
             if (lbl) lbl.textContent = String(d.count);
           }
+          const offCnt = document.getElementById('fake-offline-count');
+          const offLbl = document.getElementById('fake-offline-count-label');
+          const offVal = typeof d.offlineCount === 'number' ? d.offlineCount : 8;
+          if (offCnt) offCnt.value = String(offVal);
+          if (offLbl) offLbl.textContent = String(offVal);
+          const autoRep = document.getElementById('fake-auto-reports');
+          if (autoRep) autoRep.checked = d.autoReports !== false;
         }
       }
     } catch (_) {}
@@ -6124,13 +6162,15 @@ function isAnyModalOpen() {
     try {
       const enabled = Boolean(document.getElementById('fake-online-enabled')?.checked);
       const count = Math.max(0, Math.min(60, parseInt(document.getElementById('fake-online-count')?.value || '12', 10) || 0));
+      const offlineCount = Math.max(0, Math.min(40, parseInt(document.getElementById('fake-offline-count')?.value || '8', 10) || 0));
+      const autoReports = Boolean(document.getElementById('fake-auto-reports')?.checked);
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, count, removed: false, updatedAt: Date.now() })
+        body: JSON.stringify({ enabled, count, offlineCount, autoReports, removed: false, updatedAt: Date.now() })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online-User in Party!') : '✅ Fake-User auf Offline gestellt.');
+      showToast(enabled ? ('✅ Optik aktiv: ~' + count + ' Online · ' + offlineCount + ' Offline!') : ('✅ Fake-User auf Offline (' + offlineCount + ') gestellt.'));
       closeFakeOnlineModal();
     } catch (e) {
       showToast('Fehler beim Speichern: ' + e, true);
@@ -6159,7 +6199,7 @@ function isAnyModalOpen() {
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: false, count: 0, removed: true, updatedAt: Date.now() })
+        body: JSON.stringify({ enabled: false, count: 0, offlineCount: 0, autoReports: false, removed: true, updatedAt: Date.now() })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const en = document.getElementById('fake-online-enabled');
