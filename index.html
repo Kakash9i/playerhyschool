@@ -3500,40 +3500,71 @@ function isAnyModalOpen() {
     renderTable(list);
   }
 
+  function _mix31(x) {
+    let v = (x ^ (x >>> 16)) & 0x7fffffff;
+    v = (Math.imul(v, 48271) + 12345) & 0x7fffffff;
+    return v;
+  }
+
   function computeDynamicFakeOnline(maxCount, nowMs) {
     if (!maxCount || maxCount <= 0) return 0;
-    const slot30 = Math.floor(nowMs / (30 * 60 * 1000));
+    const daySeed = Math.floor(nowMs / (24 * 60 * 60 * 1000));
+    const slot45 = Math.floor(nowMs / (45 * 60 * 1000));
     const hour = new Date(nowMs).getHours();
-    const wavePattern = [0.95, 0.72, 0.55, 0.85, 0.42, 0.68, 1.0, 0.60, 0.35, 0.78, 0.90, 0.48];
-    const waveFactor = wavePattern[slot30 % wavePattern.length];
-    let timeBase;
-    if (hour >= 2 && hour < 7) timeBase = 0.24 + (waveFactor * 0.16);
-    else if (hour >= 7 && hour < 12) timeBase = 0.36 + (waveFactor * 0.24);
-    else if (hour >= 12 && hour < 18) timeBase = 0.52 + (waveFactor * 0.32);
-    else timeBase = 0.48 + (waveFactor * 0.52);
-    const minFloor = maxCount >= 3 ? 2 : maxCount;
-    return Math.max(minFloor, Math.min(maxCount, Math.round(maxCount * timeBase)));
+
+    // Daily mood: ~20% quiet days, ~20% chill days, ~40% normal, ~20% busy
+    const dayRoll = _mix31(daySeed * 37 + 11) % 10;
+    const dayMult = dayRoll < 2 ? 0.34 : (dayRoll < 4 ? 0.56 : (dayRoll < 8 ? 0.80 : 1.0));
+
+    // Unpredictable 45-min wave + 18% chance of spontaneous quiet dip (even at 17-18h!)
+    const waveRaw = (_mix31(slot45 * 73 + daySeed * 19) % 100) / 100.0;
+    const dipRoll = _mix31(slot45 * 131 + daySeed * 7) % 100;
+    const dipMult = dipRoll < 18 ? 0.36 : 1.0;
+
+    let hourBase;
+    if (hour >= 2 && hour < 7) hourBase = 0.14 + (waveRaw * 0.24);
+    else if (hour >= 7 && hour < 12) hourBase = 0.22 + (waveRaw * 0.34);
+    else if (hour >= 12 && hour < 18) hourBase = 0.20 + (waveRaw * 0.62);
+    else hourBase = 0.35 + (waveRaw * 0.65);
+
+    const rawTarget = Math.round(maxCount * hourBase * dayMult * dipMult);
+    const minFloor = maxCount >= 2 ? 1 : maxCount;
+    return Math.max(minFloor, Math.min(maxCount, rawTarget));
+  }
+
+  function getShuffledAmbientIndices(nowMs) {
+    const daySeed = Math.floor(nowMs / (24 * 60 * 60 * 1000));
+    const block3h = Math.floor(nowMs / (3 * 60 * 60 * 1000));
+    const slot45 = Math.floor(nowMs / (45 * 60 * 1000));
+    const arr = [];
+    for (let idx = 0; idx < AMBIENT_POOL_NAMES_60.length; idx++) {
+      const s1 = _mix31((idx + 1) * 7919 + block3h * 104729 + daySeed * 15485863);
+      const s2 = _mix31((idx + 1) * 3571 + slot45 * 6133) >>> 2;
+      arr.push({ score: (s1 ^ s2) & 0x7fffffff, idx });
+    }
+    arr.sort((a, b) => a.score - b.score);
+    return arr.map(x => x.idx);
   }
 
   function buildBlendedFakeCustomers() {
     const cfg = fakeOnlineConfigCache || {};
     if (cfg.removed === true) return [];
     const now = Date.now();
-    const slot30 = Math.floor(now / (30 * 60 * 1000));
     const maxCount = Math.max(0, Math.min(60, Number(cfg.count ?? 16)));
     const offBase = Math.max(0, Math.min(40, Number(cfg.offlineCount ?? 8)));
     const totalVisible = Math.min(AMBIENT_POOL_NAMES_60.length, maxCount + offBase);
     const onlineTarget = (cfg.enabled !== false && maxCount > 0) ? computeDynamicFakeOnline(maxCount, now) : 0;
-    const startIdx = (slot30 * 3) % AMBIENT_POOL_NAMES_60.length;
 
     const existingLower = new Set(allUsers.map(x => String(x.username || '').toLowerCase()));
-    // Match party.dart 1:1: emit active custom-party members FIRST so EVERY online player fake user is online in Mod Panel!
+    // Match party.dart 1:1: emit active (non-expired) custom-party members FIRST!
     const partyWatchByUser = {};
     if (cfg.enabled !== false && customAmbientPartiesCache && typeof customAmbientPartiesCache === 'object') {
       Object.values(customAmbientPartiesCache).forEach(r => {
-        if (r && Array.isArray(r.members)) {
-          r.members.forEach(m => { partyWatchByUser[String(m).toLowerCase()] = String(r.watchTitle || ''); });
-        }
+        if (!r || !Array.isArray(r.members)) return;
+        const cAt = Number(r.createdAt || 0);
+        const eAt = Number(r.expiresAt || (cAt > 0 ? cAt + 110 * 60000 : 0));
+        if (eAt > 0 && now >= eAt) return;
+        r.members.forEach(m => { partyWatchByUser[String(m).toLowerCase()] = String(r.watchTitle || ''); });
       });
     }
     const orderedIdx = [];
@@ -3543,8 +3574,8 @@ function isAnyModalOpen() {
         orderedIdx.push(j); seenIdx.add(j);
       }
     }
-    for (let i = 0; i < AMBIENT_POOL_NAMES_60.length; i++) {
-      const j = (startIdx + i) % AMBIENT_POOL_NAMES_60.length;
+    const shuffledIdx = getShuffledAmbientIndices(now);
+    for (const j of shuffledIdx) {
       if (!seenIdx.has(j)) { orderedIdx.push(j); seenIdx.add(j); }
     }
     const list = [];
@@ -3561,8 +3592,8 @@ function isAnyModalOpen() {
       const isOnline = ((inPartyTitle !== undefined && cfg.enabled !== false) || emitted < onlineTarget) && !pen.banned && !(pen.timeoutUntil > now);
       emitted++;
       const addons = ['TMDB'];
-      if (addMap.anime !== false && (addMap.anime === true || idx % 3 === 0)) addons.push('Anime & Manga Addon');
-      if (addMap.german_providers !== false && (addMap.german_providers === true || idx % 2 === 0)) addons.push('German Providers');
+      if (addMap.anime !== false) addons.push('Anime & Manga Addon');
+      if (addMap.german_providers !== false) addons.push('German Providers');
       const rOver = fakeRolesCache[low] || {};
       const effRole = rOver.role || (isVip ? 'vip' : 'user');
       const effColor = rOver.color || (effRole === 'vip' ? '#38BDF8' : '');
@@ -5614,18 +5645,24 @@ function isAnyModalOpen() {
   ];
   const FEMALE_AMBIENT_SET = new Set(['alina.exe','nyra','mila.v','kira_x','sina.k','selina','lina','aylin','nadia','melisa','celine','zara','leila','yara','hannah']);
   const AMBIENT_ROOM_TEMPLATES = [
-    { name: 'kinoabend', watchTitle: 'Interstellar', kind: 'movie', female: false },
+    { name: 'kinoabend', watchTitle: 'Gladiator II', kind: 'movie', female: false },
     { name: 'musik', watchTitle: 'Apache 207 — Roller', kind: 'music', female: false },
     { name: 'serien', watchTitle: 'Bridgerton', kind: 'tv', female: true },
     { name: 'anime', watchTitle: 'Solo Leveling', kind: 'tv', female: false },
-    { name: '1323', watchTitle: 'The Dark Knight', kind: 'movie', female: false },
-    { name: 'abend', watchTitle: 'Knives Out - Mord ist Familiensache', kind: 'movie', female: true },
-    { name: 'asdf', watchTitle: 'John Wick: Kapitel 4', kind: 'movie', female: false },
-    { name: 'mädels', watchTitle: 'Haus des Geldes', kind: 'tv', female: true },
+    { name: '1323', watchTitle: 'Venom: The Last Dance', kind: 'movie', female: false },
+    { name: 'abend', watchTitle: 'Wicked', kind: 'movie', female: true },
+    { name: 'asdf', watchTitle: 'Sinners', kind: 'movie', female: false },
+    { name: 'mädels', watchTitle: 'Vaiana 2', kind: 'movie', female: true },
     { name: 'film', watchTitle: 'Dune: Part Two', kind: 'movie', female: false },
     { name: 'chill', watchTitle: 'Lady Gaga & Bruno Mars — Die With A Smile', kind: 'music', female: true },
-    { name: '22', watchTitle: 'Wie ein einziger Tag', kind: 'movie', female: true },
-    { name: 'rap', watchTitle: 'RAF Camora — Ohne mein Team', kind: 'music', female: false }
+    { name: '22', watchTitle: 'Nur noch ein einziges Mal', kind: 'movie', female: true },
+    { name: 'rap', watchTitle: 'RAF Camora — Ohne mein Team', kind: 'music', female: false },
+    { name: 'kino', watchTitle: 'F1', kind: 'movie', female: false },
+    { name: 'late', watchTitle: 'Alien: Romulus', kind: 'movie', female: false },
+    { name: 'couch', watchTitle: 'Alles steht Kopf 2', kind: 'movie', female: true },
+    { name: 'action', watchTitle: 'Bad Boys: Ride or Die', kind: 'movie', female: false },
+    { name: 'horror', watchTitle: 'Smile 2', kind: 'movie', female: true },
+    { name: 'gg', watchTitle: 'Ein Minecraft Film', kind: 'movie', female: false }
   ];
   const AMBIENT_PARTY_CHAT_LINES = [
     'Quali in 4K ist so stabil 🔥',
@@ -5638,9 +5675,9 @@ function isAnyModalOpen() {
 
   function buildNaturalPartyChat(names, kind, isFemale, seed, nowMs) {
     const chat = {};
-    // ~30% quiet rooms (0 msgs), ~70% natural 2-6 message German conversations!
+    // ~10% quiet rooms, ~90% lively 5-10 message German conversations!
     const chatRoll = (seed * 7 + 3) % 10;
-    if (chatRoll < 3) return chat;
+    if (chatRoll === 0) return chat;
 
     const movieConvos = [
       [
@@ -5648,84 +5685,118 @@ function isAnyModalOpen() {
         'same, aufm fire tv stick läuft die app einfach so mega flüssig',
         'ja schwöre endlich mal ein player der am fernseher nicht laggt',
         'ton passt bei euch oder soll ich kurz pause machen?',
-        'passt perfekt, mach weiter'
+        'passt perfekt, mach weiter',
+        'warte mal der lief doch vor kurzem erst im kino oder?',
+        'ja genau, quali ist trotzdem schon komplett 4k scharf',
+        'krass wie schnell die neuen kinofilme hier drin sind',
+        'alter die szene jetzt grad... gänsehaut',
+        'haha warte ab gleich wirds noch wilder'
       ],
       [
         'bin am pc nebenbei und null ruckler',
         'krass oder? bild in 4k sieht einfach aus wie im kino',
         'warte kurz 2 min hol mir noch chips aus der küche',
         'alles gut ich mach kurz pause',
-        'bin wieder da kann weitergehen'
+        'bin wieder da kann weitergehen',
+        'digga der soundtrack killt mich jedes mal',
+        'hab extra anlage bisschen lauter gemacht',
+        'nachbar freut sich bestimmt haha',
+        'egal ist wochenende vibes, lass laufen'
       ],
       [
         'hab den film schon ewig auf meiner liste gehabt',
         'du wirst das ende nicht glauben sag ich dir jetzt schon',
         'nicht spoilern haha',
-        'keine sorge sag nix, guck einfach die szene gleich'
-      ],
-      [
+        'keine sorge sag nix, guck einfach die szene gleich',
         'wie geil ist die app bitte dass man einfach zusammen auf tv und pc schauen kann',
         'ja man vorher immer stress gehabt mit synchronisieren und jetzt ein klick',
         'läuft komplett synchron bei mir',
-        'bei mir auch auf die sekunde genau'
+        'bei mir auch auf die sekunde genau',
+        'boah neeein wie krass war das bitte?!',
+        'hab dir doch gesagt der film liefert komplett ab'
       ],
       [
-        'digga dieser soundtrack killt mich jedes mal',
-        'hab extra anlage bisschen lauter gemacht',
-        'gute entscheidung haha, gleich kommt die beste szene'
+        'endlich feierabend, erstmal decke drüber und film an',
+        'fühl ich zu 100%, heute war echt langer tag',
+        'bei dir auch alles flüssig? bei mir 0 buffering',
+        'ja komplett clean, aufm tv sieht das einfach mega aus',
+        'gucken wir danach noch was oder reicht für heute?',
+        'mal schauen wie spät es nach dem film ist, vielleicht noch ne serie',
+        'safe bin dabei wenn ich nicht einpenne haha',
+        'haha wehe du schläfst vor dem plottwist ein'
       ]
     ];
 
     const seriesConvos = [
       [
         'liege schon im bett, eine folge geht noch oder?',
-        ' safe, muss zwar morgen früh raus aber egal haha',
-        'die app aufm tv ist einfach zu gefährlich man hört nicht mehr auf zu gucken',
-        'facts haha, gucken wir danach noch die nächste?'
+        'safe, muss zwar morgen früh raus aber egal haha',
+        'die app aufm tv ist einfach zu gefährlich man hört nicht mehr auf',
+        'ich schwöre, wir wollten vor ner stunde schon schlafen',
+        'haha nur noch diese eine folge',
+        'spoiler: wir gucken eh noch zwei',
+        'warte mal hat er das gerade wirklich gesagt?!',
+        'JA MAN ich habs gewusst!!',
+        'dieser cliffhanger wieder ich kann nicht mehr',
+        'okay komm nächste folge starten wir noch kurz an'
       ],
       [
-        'bin grad vom pc auf fire tv gewechselt, hat direkt da weiter gemacht',
-        'echt so clean programmiert die app',
-        'warte kurz hol mir schnell tee',
-        'okay sag bescheid wenn du wieder da bist',
-        'bin back, hau rein'
+        'bin gerade erst heim gekommen, perfekte uhrzeit für serie',
+        'läuft alles sauber bei dir? bin aufm pc heute',
+        'ja bin auf fire tv stick, bild ist komplett gestochen scharf',
+        'hast du ton auf deutsch oder original?',
+        'deutsch, syncro ist bei der serie echt stark',
+        'ich hole mir schnell noch was zu trinken, lass einfach laufen',
+        'alles klar verpasst grad nur kurz gelaber',
+        'bin wieder da, was hab ich verpasst?',
+        'nichts wildes aber jetzt gehts gleich los'
       ],
       [
-        'wie spannend ist diese staffel bitte',
-        'ich schwöre letzte folge hat mich komplett gebrochen',
-        'guck mal was gleich passiert',
-        'nein sag nicht er macht das wirklich haha'
-      ],
-      [
-        'läuft bei euch alles flüssig?',
-        'ja komplett, null buffering aufm stick',
-        'aufm pc auch 1a, bester abend'
+        'die staffel ist bisher so viel besser als die letzte',
+        'ja voll, jede folge einfach kino niveau',
+        'liege komplett eingekuschelt auf der couch mit tee',
+        'bester abend einfach, ohne werbung und ohne ruckler',
+        'warte wer war der typ grad nochmal?',
+        'der aus staffel 1 der damals abgehauen ist',
+        'aaaah stimmt jetzt check ich das endlich haha',
+        'wird safe noch richtig eskalieren in der nächsten folge'
       ]
     ];
 
     const musicConvos = [
       [
-        'mach mal bisschen lauter der beat geht anders',
-        'hab schon fast voll aufgedreht haha',
-        'wie nice dass musik in der app auch direkt mit party geht',
-        'ja man endlich kein extra spotify mehr nötig',
-        'danach noch den neuen von apache?'
+        'mach mal bisschen lauter der beat ist zu krass',
+        'anlage läuft schon auf halber stufe haha',
+        'wie nice ist das einfach zusammen musik laufen zu lassen',
+        'ja man läuft aufm tv nebenbei während ich bisschen zocke',
+        'hast du danach noch den neuen von apache?',
+        'safe pack ich direkt danach in die queue',
+        'der übergang grad war anders wild',
+        'kompletter late night vibe heute'
       ],
       [
         'liege einfach im bett und lass laufen, kompletter vibe',
         'same, nach dem tag heute genau richtig',
-        'den track speicher ich mir direkt in meine playlist'
+        'den track speicher ich mir direkt in meine playlist',
+        'die soundquali in der app ist echt überraschend gut',
+        'ja über tv boxen knallt der bass richtig sauber',
+        'was machen wir danach noch?',
+        'vielleicht gleich noch nen film anmachen wenn ihr bock habt',
+        'wäre ich später safe dabei'
       ]
     ];
 
     const bank = kind === 'music' ? musicConvos : (kind === 'tv' ? seriesConvos : movieConvos);
     const convo = bank[seed % bank.length];
-    const takeCount = Math.min(convo.length, 2 + (chatRoll % 4));
+    const takeCount = Math.min(convo.length, 5 + (chatRoll % 6));
+    let cursor = nowMs - (takeCount * 300000);
     for (let c = 0; c < takeCount; c++) {
+      cursor += 150000 + (((seed + c) * 97000) % 210000);
+      if (cursor > nowMs - 20000) cursor = nowMs - ((takeCount - c) * 45000);
       chat['m' + c] = {
         user: names[c % names.length],
         message: convo[c].trim(),
-        created: nowMs - ((takeCount - c) * (240000 + ((c * 137000) % 240000)))
+        created: cursor
       };
     }
     return chat;
@@ -5753,6 +5824,28 @@ function isAnyModalOpen() {
         { t: 'Spider-Man: No Way Home', k: 'movie', p: '/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', g: 'a' },
         { t: 'Avatar: The Way of Water', k: 'movie', p: '/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg', g: 'a' },
         { t: 'Top Gun: Maverick', k: 'movie', p: '/62HCnUTziyWcpDaBO2i1DX17ljH.jpg', g: 'm' },
+        { t: 'Gladiator II', k: 'movie', p: '/2cxhvwyEwRlysAmRH4iodkvo0z5.jpg', g: 'm' },
+        { t: 'Venom: The Last Dance', k: 'movie', p: '/aosm8NMQ3UyoBVpSxyimorCQykC.jpg', g: 'm' },
+        { t: 'Alien: Romulus', k: 'movie', p: '/b33nnKl1GSFbao4l3fZDDqsMx0F.jpg', g: 'm' },
+        { t: 'Bad Boys: Ride or Die', k: 'movie', p: '/oGythE98MYleE6mZlGs5oBGkux1.jpg', g: 'm' },
+        { t: 'Sonic the Hedgehog 3', k: 'movie', p: '/d8Ryb8AunYAuycVKDp5HkdWOCgC.jpg', g: 'a' },
+        { t: 'Captain America: Brave New World', k: 'movie', p: '/pzIddUEMWhWzfvLI3TwxUG2wGoi.jpg', g: 'm' },
+        { t: 'Thunderbolts*', k: 'movie', p: '/m9EtP1Yrzv6v7dMaC9mRaGhd1um.jpg', g: 'm' },
+        { t: 'Ein Minecraft Film', k: 'movie', p: '/yFHHfHcUgGAxziP1C3lLt0q2T4s.jpg', g: 'a' },
+        { t: 'Sinners', k: 'movie', p: '/yqsCU5XOP2mkbFamzAqbqntmfav.jpg', g: 'm' },
+        { t: 'Mission: Impossible – The Final Reckoning', k: 'movie', p: '/z53D72EAOxGRqdr7KXXWp9dJiDe.jpg', g: 'm' },
+        { t: 'F1', k: 'movie', p: '/9PXZIUsSDh4alB80jheWX4fhZom.jpg', g: 'm' },
+        { t: 'Superman', k: 'movie', p: '/ombsmhYUqR4qqOLOxAyr5V8hbyv.jpg', g: 'a' },
+        { t: 'Jurassic World: Die Wiedergeburt', k: 'movie', p: '/q0fGCmjLu42MPlSO9OYWpI5w86I.jpg', g: 'a' },
+        { t: 'Wicked', k: 'movie', p: '/xDGbZ0JJ3mYaGKy4Nzd9Kph6M9L.jpg', g: 'f' },
+        { t: 'Vaiana 2', k: 'movie', p: '/aLVkiINlIeCkcZIzb7XHzPYgO6L.jpg', g: 'f' },
+        { t: 'Alles steht Kopf 2', k: 'movie', p: '/vpnVM9B6NMmQpWeZvzLvDESb2QY.jpg', g: 'f' },
+        { t: 'Mufasa: Der König der Löwen', k: 'movie', p: '/lurEK87kukWNaHd0zYnsi3yzJrs.jpg', g: 'f' },
+        { t: 'Nur noch ein einziges Mal', k: 'movie', p: '/cSMdFWmajaX4oUMLx7HEDI84GkP.jpg', g: 'f' },
+        { t: 'Smile 2', k: 'movie', p: '/ht8Uv9QPv9y7K0RvUyJIaXOZTfd.jpg', g: 'a' },
+        { t: 'Nosferatu', k: 'movie', p: '/5qGIxdEO841C0tdY8vOdLoRVrr0.jpg', g: 'a' },
+        { t: 'Anora', k: 'movie', p: '/7MrgIUeq0DD2iF7GR6wqJfYZNeC.jpg', g: 'f' },
+        { t: 'Konklave', k: 'movie', p: '/m5x8D0bZ3eKqIVWZ5y7TnZ2oTVg.jpg', g: 'f' },
         // Female / Mixed Movies
         { t: 'Wie ein einziger Tag', k: 'movie', p: '/aCcCUq9yp1O6flJsmHiEK8nPd3x.jpg', g: 'f' },
         { t: 'Culpa Mia - Meine Schuld', k: 'movie', p: '/slzaPwGjl1eejJQYDVykq3UWK9M.jpg', g: 'f' },
@@ -5810,14 +5903,10 @@ function isAnyModalOpen() {
       const roomName = rawName || fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
       // Prefer currently Online fake users so closing the room leaves them naturally online!
       const nowMs = Date.now();
-      const slot30 = Math.floor(nowMs / (30 * 60 * 1000));
       const maxCnt = Math.max(2, Math.min(60, Number((fakeOnlineConfigCache && fakeOnlineConfigCache.count) || 16)));
       const onTarget = computeDynamicFakeOnline(maxCnt, nowMs);
-      const stIdx = (slot30 * 3) % AMBIENT_POOL_NAMES_60.length;
-      const onlineNames = [];
-      for (let i = 0; i < AMBIENT_POOL_NAMES_60.length && onlineNames.length < onTarget; i++) {
-        onlineNames.push(AMBIENT_POOL_NAMES_60[(stIdx + i) % AMBIENT_POOL_NAMES_60.length]);
-      }
+      const shIdx = getShuffledAmbientIndices(nowMs);
+      const onlineNames = shIdx.slice(0, onTarget).map(i => AMBIENT_POOL_NAMES_60[i]);
       let pool = onlineNames.length >= size ? onlineNames : AMBIENT_POOL_NAMES_60;
       if (gender === 'female') {
         const fOn = onlineNames.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase()));
@@ -5826,7 +5915,23 @@ function isAnyModalOpen() {
         const mOn = onlineNames.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
         pool = mOn.length >= size ? mOn : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
       }
-      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      // Exclude any user already inside an open room so nobody appears in 2 rooms at once!
+      const busySet = new Set();
+      Object.values(window._lastLoadedPartiesData || {}).forEach(rm => {
+        if (!rm || typeof rm !== 'object' || !rm.members) return;
+        Object.values(rm.members).forEach(mv => {
+          const mn = (mv && typeof mv === 'object' && mv.name) ? String(mv.name).toLowerCase() : '';
+          if (mn) busySet.add(mn);
+        });
+      });
+      Object.values(customAmbientPartiesCache || {}).forEach(cm => {
+        if (!cm || typeof cm !== 'object' || !Array.isArray(cm.members)) return;
+        cm.members.forEach(mn => busySet.add(String(mn).toLowerCase()));
+      });
+      const freePool = pool.filter(n => !busySet.has(n.toLowerCase()));
+      const pickSource = freePool.length >= size ? freePool : [...freePool, ...AMBIENT_POOL_NAMES_60.filter(n => !busySet.has(n.toLowerCase()) && (gender === 'female' ? FEMALE_AMBIENT_SET.has(n.toLowerCase()) : gender === 'male' ? !FEMALE_AMBIENT_SET.has(n.toLowerCase()) : true))];
+      const uniquePick = Array.from(new Set(pickSource.length >= size ? pickSource : pool));
+      const shuffled = [...uniquePick].sort(() => Math.random() - 0.5);
       const members = shuffled.slice(0, size);
       const code = 'HP-' + (1000 + Math.floor(Math.random() * 8999));
       const payload = {
@@ -5837,7 +5942,8 @@ function isAnyModalOpen() {
         poster: poster || '',
         gender,
         members,
-        createdAt: Date.now()
+        createdAt: nowMs,
+        expiresAt: nowMs + (75 + Math.floor(Math.random() * 60)) * 60000
       };
       const res = await fetch(FIREBASE_URL + '/config/custom_ambient_parties/' + encodeURIComponent(code) + '.json', {
         method: 'PUT',
@@ -5872,10 +5978,27 @@ function isAnyModalOpen() {
       const now = Date.now();
       const out = {};
 
-      // 1. Custom admin-created fake rooms
+      const usedMembers = new Set();
+      Object.values(realData || {}).forEach(rm => {
+        if (!rm || typeof rm !== 'object' || !rm.members) return;
+        Object.values(rm.members).forEach(mv => {
+          const mn = (mv && typeof mv === 'object' && mv.name) ? String(mv.name).toLowerCase() : '';
+          if (mn) usedMembers.add(mn);
+        });
+      });
+
+      // 1. Custom admin-created fake rooms (auto-close after expiresAt / 110 min — never 8h open!)
       Object.entries(custom || {}).forEach(([code, c]) => {
         if (!c || typeof c !== 'object' || Boolean(closed && closed[code])) return;
-        const names = Array.isArray(c.members) ? c.members : [];
+        const cAt = Number(c.createdAt || 0);
+        const eAt = Number(c.expiresAt || (cAt > 0 ? cAt + 110 * 60000 : 0));
+        if (eAt > 0 && now >= eAt) return;
+        const rawNames = Array.isArray(c.members) ? c.members : [];
+        const names = [];
+        rawNames.forEach(n => {
+          const low = String(n).toLowerCase();
+          if (low && !usedMembers.has(low)) { usedMembers.add(low); names.push(n); }
+        });
         if (names.length === 0) return;
         const members = {};
         names.forEach((n, idx) => { members['usr_' + String(n).toLowerCase()] = { name: n, owner: idx === 0 }; });
@@ -5892,9 +6015,10 @@ function isAnyModalOpen() {
       // 2. Automatic rotating fake rooms (if autoParties !== false)
       if (cfg && cfg.autoParties === false) return out;
 
-      const slot = Math.floor(now / (115 * 60 * 1000));
-      const mod = slot % 4;
-      const roomCount = mod === 0 ? 0 : (mod === 3 ? 2 : 1);
+      const daySeed = Math.floor(now / (24 * 60 * 60 * 1000));
+      const slot = Math.floor(now / (85 * 60 * 1000));
+      const roomRoll = ((slot * 17 + daySeed * 7) & 0x7fffffff) % 10;
+      const roomCount = roomRoll < 4 ? 0 : (roomRoll < 8 ? 1 : 2);
       if (roomCount === 0) return out;
 
       const existingTitles = new Set([
@@ -5906,17 +6030,23 @@ function isAnyModalOpen() {
         if (closed && closed[code]) continue;
         const tpl = AMBIENT_ROOM_TEMPLATES[(slot * 3 + rIdx * 5) % AMBIENT_ROOM_TEMPLATES.length];
         if (existingTitles.has(tpl.name.toLowerCase())) continue;
-        const gPool = tpl.female ? AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
-        const aPool = gPool.length >= 4 ? gPool : AMBIENT_POOL_NAMES_60;
+        const gPool = (tpl.female ? AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()))).filter(n => !usedMembers.has(n.toLowerCase()));
+        const freeAll = AMBIENT_POOL_NAMES_60.filter(n => !usedMembers.has(n.toLowerCase()));
+        const aPool = gPool.length >= 2 ? gPool : freeAll;
+        if (aPool.length < 2) continue;
         const base = ((slot * 7) + (rIdx * 13)) % aPool.length;
-        const memberCount = 2 + ((slot + rIdx) % 3);
+        const memberCount = Math.min(2 + ((slot + rIdx) % 3), aPool.length);
         const members = {};
         const names = [];
-        for (let mIdx = 0; mIdx < memberCount; mIdx++) {
-          const uname = aPool[(base + mIdx * 3) % aPool.length];
+        for (let mIdx = 0; mIdx < aPool.length && names.length < memberCount; mIdx++) {
+          const uname = aPool[(base + mIdx) % aPool.length];
+          const low = uname.toLowerCase();
+          if (usedMembers.has(low)) continue;
+          usedMembers.add(low);
           names.push(uname);
-          members['usr_' + uname.toLowerCase()] = { name: uname, owner: mIdx === 0 };
+          members['usr_' + low] = { name: uname, owner: names.length === 1 };
         }
+        if (names.length < 2) continue;
         out[code] = {
           title: tpl.name,
           host: names[0],
