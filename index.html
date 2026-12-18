@@ -1795,6 +1795,10 @@
     body.mod-mode #btn-open-updater,
     body.mod-mode #btn-open-optik,
     body.mod-mode .btn-new-cust,
+    body.mod-mode #btn-add-user,
+    body.mod-mode #btn-open-shop-settings,
+    body.mod-mode #btn-optik-quick,
+    body.mod-mode .cc-email,
     body.mod-mode .cust-pw-wrap {
       display: none !important;
     }
@@ -3544,7 +3548,10 @@ function isAnyModalOpen() {
         banned: Boolean(pen.banned),
         active_addons: addons,
         _isFake: true,
-        _fakeOnline: isOnline && isActiveAcc
+        _fakeOnline: isOnline && isActiveAcc,
+        _fakePlatform: (idx % 3 === 0) ? 'Fire TV Stick' : ((idx % 5 === 0) ? 'Android TV' : 'Windows PC'),
+        _fakeStream: (isOnline && isActiveAcc && (idx % 2 === 0)) ? (['Film: Interstellar','Film: Dune: Part Two','Serie: Haus des Geldes (S2E4)','Serie: Bridgerton (S3E2)','Anime: Solo Leveling (S2E5)','Film: The Dark Knight','Serie: Breaking Bad (S4E8)','Film: Shutter Island','Film: John Wick 4','Serie: Peaky Blinders (S5E2)'][idx % 10]) : '',
+        _fakeLastSeen: (() => { const minsAgo = 25 + ((idx * 47 + slot30 * 13) % 780); const d = new Date(now - minsAgo * 60000); const dt = d.toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); return (minsAgo < 60 ? ('vor ' + minsAgo + ' Min.') : ('vor ' + Math.floor(minsAgo / 60) + ' Std.')) + ' (' + dt + ' Uhr)'; })()
       });
     }
     return list;
@@ -3750,7 +3757,10 @@ function isAnyModalOpen() {
       const realOnCount = allUsers.filter(x => getUserPresence(x).isOnline).length;
       const totalOn = realOnCount + fakeOnCount;
       ['stat-total', 'stat-total-users', 'kpi-total-users', 'nav-customers-count', 'customers-count-badge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = String(totalMerged); });
-      ['stat-online', 'stat-online-users', 'kpi-online-users'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = String(totalOn); });
+      ['stat-online', 'stat-online-now', 'stat-online-users', 'kpi-online-users'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = String(totalOn); });
+      const stStream = document.getElementById('stat-streaming-sub');
+      const activeStreams = allFakes.filter(f => f._fakeOnline && f._fakeStream).length + allUsers.filter(x => getUserPresence(x).currentStream).length;
+      if (stStream) stStream.textContent = activeStreams + ' aktiv (Film/Serie/Musik/Anime/Manga)';
       document.querySelectorAll('.kpi-box').forEach(b => {
         const lbl = (b.querySelector('.kpi-label')?.textContent || '').toLowerCase();
         const val = b.querySelector('.kpi-val');
@@ -3779,7 +3789,7 @@ function isAnyModalOpen() {
     if (grid) grid.innerHTML = '';
 
     users.forEach(u => {
-      const presence = u._isFake ? { isOnline: u._fakeOnline, lastSeenText: u._fakeOnline ? 'Online' : 'Offline', platform: 'Hyschool Player', currentStream: '' } : getUserPresence(u);
+      const presence = u._isFake ? { isOnline: u._fakeOnline, lastSeenText: u._fakeLastSeen || 'vor 2 Std.', platform: u._fakePlatform || 'Windows PC', currentStream: u._fakeStream || '' } : getUserPresence(u);
       const isConfigured = Boolean(u.xtream_url && u.xtream_user);
       const hwids = Array.isArray(u.hwids) ? u.hwids : [];
       const maxDev = u.max_devices || 1;
@@ -3878,7 +3888,7 @@ function isAnyModalOpen() {
               <span class="cust-name" style="${u.role_color || u.roleColor ? 'color:' + escapeHtml(u.role_color || u.roleColor) + '; font-weight:800;' : ''}">${escapeHtml(u.username)}</span>${modBadge} ${roleHtml} ${activityHtml}
             </div>
             <div class="cust-sub-row">
-              <span>${escapeHtml(u.email || 'Keine E-Mail')}</span>
+              ${isModView ? '' : `<span>${escapeHtml(u.email || 'Keine E-Mail')}</span>`}
               <span>•</span>
               ${pwHtml}
               <span>•</span>
@@ -5590,18 +5600,94 @@ function isAnyModalOpen() {
 
   function buildNaturalPartyChat(names, kind, isFemale, seed, nowMs) {
     const chat = {};
-    const chatRoll = (seed * 5) % 9;
-    const msgCount = chatRoll < 4 ? 0 : (1 + (chatRoll % 4));
-    const poolLines = kind === 'music'
-      ? ['mach mal bisschen lauter', 'der track geht anders', 'danach was anderes?', 'läuft gut bei mir', 'kenn ich gar nicht aber stark']
-      : (isFemale
-        ? ['warte kurz hol mir was zu trinken', 'wie gut ist die szene bitte', 'gucken wir danach noch eine folge?', 'ton passt oder?', 'bin kurz weg 2 min']
-        : ['warte kurz hol mir was zu trinken', 'quali ist komplett scharf', 'digga was ein plot twist', 'läuft flüssig bei mir', 'ton passt bei euch?', 'gleich pause kurz']);
-    for (let c = 0; c < msgCount; c++) {
+    // ~30% quiet rooms (0 msgs), ~70% natural 2-6 message German conversations!
+    const chatRoll = (seed * 7 + 3) % 10;
+    if (chatRoll < 3) return chat;
+
+    const movieConvos = [
+      [
+        'liege schon komplett im bett mit tv an haha',
+        'same, aufm fire tv stick läuft die app einfach so mega flüssig',
+        'ja schwöre endlich mal ein player der am fernseher nicht laggt',
+        'ton passt bei euch oder soll ich kurz pause machen?',
+        'passt perfekt, mach weiter'
+      ],
+      [
+        'bin am pc nebenbei und null ruckler',
+        'krass oder? bild in 4k sieht einfach aus wie im kino',
+        'warte kurz 2 min hol mir noch chips aus der küche',
+        'alles gut ich mach kurz pause',
+        'bin wieder da kann weitergehen'
+      ],
+      [
+        'hab den film schon ewig auf meiner liste gehabt',
+        'du wirst das ende nicht glauben sag ich dir jetzt schon',
+        'nicht spoilern haha',
+        'keine sorge sag nix, guck einfach die szene gleich'
+      ],
+      [
+        'wie geil ist die app bitte dass man einfach zusammen auf tv und pc schauen kann',
+        'ja man vorher immer stress gehabt mit synchronisieren und jetzt ein klick',
+        'läuft komplett synchron bei mir',
+        'bei mir auch auf die sekunde genau'
+      ],
+      [
+        'digga dieser soundtrack killt mich jedes mal',
+        'hab extra anlage bisschen lauter gemacht',
+        'gute entscheidung haha, gleich kommt die beste szene'
+      ]
+    ];
+
+    const seriesConvos = [
+      [
+        'liege schon im bett, eine folge geht noch oder?',
+        ' safe, muss zwar morgen früh raus aber egal haha',
+        'die app aufm tv ist einfach zu gefährlich man hört nicht mehr auf zu gucken',
+        'facts haha, gucken wir danach noch die nächste?'
+      ],
+      [
+        'bin grad vom pc auf fire tv gewechselt, hat direkt da weiter gemacht',
+        'echt so clean programmiert die app',
+        'warte kurz hol mir schnell tee',
+        'okay sag bescheid wenn du wieder da bist',
+        'bin back, hau rein'
+      ],
+      [
+        'wie spannend ist diese staffel bitte',
+        'ich schwöre letzte folge hat mich komplett gebrochen',
+        'guck mal was gleich passiert',
+        'nein sag nicht er macht das wirklich haha'
+      ],
+      [
+        'läuft bei euch alles flüssig?',
+        'ja komplett, null buffering aufm stick',
+        'aufm pc auch 1a, bester abend'
+      ]
+    ];
+
+    const musicConvos = [
+      [
+        'mach mal bisschen lauter der beat geht anders',
+        'hab schon fast voll aufgedreht haha',
+        'wie nice dass musik in der app auch direkt mit party geht',
+        'ja man endlich kein extra spotify mehr nötig',
+        'danach noch den neuen von apache?'
+      ],
+      [
+        'liege einfach im bett und lass laufen, kompletter vibe',
+        'same, nach dem tag heute genau richtig',
+        'den track speicher ich mir direkt in meine playlist'
+      ]
+    ];
+
+    const bank = kind === 'music' ? musicConvos : (kind === 'tv' ? seriesConvos : movieConvos);
+    const convo = bank[seed % bank.length];
+    const takeCount = Math.min(convo.length, 2 + (chatRoll % 4));
+    for (let c = 0; c < takeCount; c++) {
       chat['m' + c] = {
         user: names[c % names.length],
-        message: poolLines[(seed + c * 2) % poolLines.length],
-        created: nowMs - ((msgCount - c) * (540000 + ((c * 173000) % 420000)))
+        message: convo[c].trim(),
+        created: nowMs - ((takeCount - c) * (240000 + ((c * 137000) % 240000)))
       };
     }
     return chat;
