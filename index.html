@@ -3310,8 +3310,11 @@ function isAnyModalOpen() {
     const elOnline = document.getElementById('stat-online-now');
     const elStreamSub = document.getElementById('stat-streaming-sub');
 
-    if (elTotal) elTotal.textContent = String(users.length);
-    if (elActive) elActive.textContent = String(users.filter(u => u.active).length);
+    const fakes = (panelRole === 'mod' && typeof buildBlendedFakeCustomers === 'function') ? buildBlendedFakeCustomers() : [];
+    const totalAll = users.length + fakes.length;
+    const activeAll = users.filter(u => u.active).length + fakes.filter(f => f.active).length;
+    if (elTotal) elTotal.textContent = String(totalAll);
+    if (elActive) elActive.textContent = String(activeAll);
     if (elConf) elConf.textContent = String(users.filter(u => u.xtream_url && u.xtream_user).length);
 
     let onlineCount = 0;
@@ -3321,6 +3324,12 @@ function isAnyModalOpen() {
       if (pr.isOnline) {
         onlineCount++;
         if (pr.currentStream) streamingCount++;
+      }
+    });
+    fakes.forEach(f => {
+      if (f._fakeOnline) {
+        onlineCount++;
+        if (f._fakeStream) streamingCount++;
       }
     });
     if (elOnline) elOnline.textContent = String(onlineCount);
@@ -3550,7 +3559,7 @@ function isAnyModalOpen() {
         _isFake: true,
         _fakeOnline: isOnline && isActiveAcc,
         _fakePlatform: (idx % 3 === 0) ? 'Fire TV Stick' : ((idx % 5 === 0) ? 'Android TV' : 'Windows PC'),
-        _fakeStream: (isOnline && isActiveAcc && (idx % 2 === 0)) ? (['Film: Interstellar','Film: Dune: Part Two','Serie: Haus des Geldes (S2E4)','Serie: Bridgerton (S3E2)','Anime: Solo Leveling (S2E5)','Film: The Dark Knight','Serie: Breaking Bad (S4E8)','Film: Shutter Island','Film: John Wick 4','Serie: Peaky Blinders (S5E2)'][idx % 10]) : '',
+        _fakeStream: (isOnline && isActiveAcc && (idx % 2 === 0)) ? (['Interstellar','Dune: Part Two','Haus des Geldes (S2E4)','Bridgerton (S3E2)','Solo Leveling (S2E5)','The Dark Knight','Breaking Bad (S4E8)','Shutter Island','John Wick: Kapitel 4','Peaky Blinders (S5E2)'][idx % 10]) : '',
         _fakeLastSeen: (() => { const minsAgo = 25 + ((idx * 47 + slot30 * 13) % 780); const d = new Date(now - minsAgo * 60000); const dt = d.toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); return (minsAgo < 60 ? ('vor ' + minsAgo + ' Min.') : ('vor ' + Math.floor(minsAgo / 60) + ' Std.')) + ' (' + dt + ' Uhr)'; })()
       });
     }
@@ -5704,9 +5713,24 @@ function isAnyModalOpen() {
       const [watchTitle, kind, poster] = titleVal.split('|');
       const fallbackNames = ['1323', 'film', 'chill', 'abend', 'asdf', 'kino'];
       const roomName = rawName || fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
-      let pool = AMBIENT_POOL_NAMES_60;
-      if (gender === 'female') pool = AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase()));
-      else if (gender === 'male') pool = AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+      // Prefer currently Online fake users so closing the room leaves them naturally online!
+      const nowMs = Date.now();
+      const slot30 = Math.floor(nowMs / (30 * 60 * 1000));
+      const maxCnt = Math.max(2, Math.min(60, Number((fakeOnlineConfigCache && fakeOnlineConfigCache.count) || 16)));
+      const onTarget = computeDynamicFakeOnline(maxCnt, nowMs);
+      const stIdx = (slot30 * 3) % AMBIENT_POOL_NAMES_60.length;
+      const onlineNames = [];
+      for (let i = 0; i < AMBIENT_POOL_NAMES_60.length && onlineNames.length < onTarget; i++) {
+        onlineNames.push(AMBIENT_POOL_NAMES_60[(stIdx + i) % AMBIENT_POOL_NAMES_60.length]);
+      }
+      let pool = onlineNames.length >= size ? onlineNames : AMBIENT_POOL_NAMES_60;
+      if (gender === 'female') {
+        const fOn = onlineNames.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+        pool = fOn.length >= size ? fOn : AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+      } else if (gender === 'male') {
+        const mOn = onlineNames.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+        pool = mOn.length >= size ? mOn : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+      }
       const shuffled = [...pool].sort(() => Math.random() - 0.5);
       const members = shuffled.slice(0, size);
       const code = 'HP-' + (1000 + Math.floor(Math.random() * 8999));
