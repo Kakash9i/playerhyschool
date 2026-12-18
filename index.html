@@ -3023,6 +3023,7 @@ function isAnyModalOpen() {
   let fakePenaltiesCache = {};
   let fakeAddonsCache = {};
   let fakeRolesCache = {};
+  let customAmbientPartiesCache = {};
   let fakeOnlineConfigCache = { enabled: true, count: 16, offlineCount: 8, removed: false };
   let activeModCustomer = null;
 
@@ -3349,16 +3350,18 @@ function isAnyModalOpen() {
     try {
       if (panelRole === 'mod') {
         try {
-          const [fp, fa, fo, fr] = await Promise.all([
+          const [fp, fa, fo, fr, fc] = await Promise.all([
             fetch(FIREBASE_URL + '/config/fake_penalties.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
             fetch(FIREBASE_URL + '/config/fake_addons.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
             fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(FIREBASE_URL + '/config/fake_roles.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+            fetch(FIREBASE_URL + '/config/fake_roles.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+            fetch(FIREBASE_URL + '/config/custom_ambient_parties.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
           ]);
           fakePenaltiesCache = fp || {};
           fakeAddonsCache = fa || {};
           if (fo && typeof fo === 'object') fakeOnlineConfigCache = fo;
           fakeRolesCache = fr || {};
+          customAmbientPartiesCache = fc || {};
         } catch (_) {}
       }
       const [uRes, pRes] = await Promise.all([
@@ -3519,17 +3522,38 @@ function isAnyModalOpen() {
     const startIdx = (slot30 * 3) % AMBIENT_POOL_NAMES_60.length;
 
     const existingLower = new Set(allUsers.map(x => String(x.username || '').toLowerCase()));
+    // Match party.dart 1:1: emit active custom-party members FIRST so EVERY online player fake user is online in Mod Panel!
+    const partyWatchByUser = {};
+    if (cfg.enabled !== false && customAmbientPartiesCache && typeof customAmbientPartiesCache === 'object') {
+      Object.values(customAmbientPartiesCache).forEach(r => {
+        if (r && Array.isArray(r.members)) {
+          r.members.forEach(m => { partyWatchByUser[String(m).toLowerCase()] = String(r.watchTitle || ''); });
+        }
+      });
+    }
+    const orderedIdx = [];
+    const seenIdx = new Set();
+    for (let j = 0; j < AMBIENT_POOL_NAMES_60.length; j++) {
+      if (partyWatchByUser[AMBIENT_POOL_NAMES_60[j].toLowerCase()] !== undefined && !seenIdx.has(j)) {
+        orderedIdx.push(j); seenIdx.add(j);
+      }
+    }
+    for (let i = 0; i < AMBIENT_POOL_NAMES_60.length; i++) {
+      const j = (startIdx + i) % AMBIENT_POOL_NAMES_60.length;
+      if (!seenIdx.has(j)) { orderedIdx.push(j); seenIdx.add(j); }
+    }
     const list = [];
     let emitted = 0;
-    for (let i = 0; i < AMBIENT_POOL_NAMES_60.length && emitted < totalVisible; i++) {
-      const idx = (startIdx + i) % AMBIENT_POOL_NAMES_60.length;
+    for (let i = 0; i < orderedIdx.length && emitted < totalVisible; i++) {
+      const idx = orderedIdx[i];
       const name = AMBIENT_POOL_NAMES_60[idx];
       const low = name.toLowerCase();
       if (existingLower.has(low)) continue;
       const pen = fakePenaltiesCache[low] || {};
       const addMap = fakeAddonsCache[low] || {};
       const isVip = (idx % 6 === 0);
-      const isOnline = emitted < onlineTarget && !pen.banned && !(pen.timeoutUntil > now);
+      const inPartyTitle = partyWatchByUser[low];
+      const isOnline = ((inPartyTitle !== undefined && cfg.enabled !== false) || emitted < onlineTarget) && !pen.banned && !(pen.timeoutUntil > now);
       emitted++;
       const addons = ['TMDB'];
       if (addMap.anime !== false && (addMap.anime === true || idx % 3 === 0)) addons.push('Anime & Manga Addon');
@@ -3559,7 +3583,7 @@ function isAnyModalOpen() {
         _isFake: true,
         _fakeOnline: isOnline && isActiveAcc,
         _fakePlatform: (idx % 3 === 0) ? 'Fire TV Stick' : ((idx % 5 === 0) ? 'Android TV' : 'Windows PC'),
-        _fakeStream: (isOnline && isActiveAcc && (idx % 2 === 0)) ? (['Interstellar','Dune: Part Two','Haus des Geldes (S2E4)','Bridgerton (S3E2)','Solo Leveling (S2E5)','The Dark Knight','Breaking Bad (S4E8)','Shutter Island','John Wick: Kapitel 4','Peaky Blinders (S5E2)'][idx % 10]) : '',
+        _fakeStream: (isOnline && isActiveAcc) ? (inPartyTitle || ((idx % 2 === 0) ? ['Interstellar','Dune: Part Two','Haus des Geldes (S2E4)','Bridgerton (S3E2)','Solo Leveling (S2E5)','The Dark Knight','Breaking Bad (S4E8)','Shutter Island','John Wick: Kapitel 4','Peaky Blinders (S5E2)'][idx % 10] : '')) : '',
         _fakeLastSeen: (() => { const minsAgo = 25 + ((idx * 47 + slot30 * 13) % 780); const d = new Date(now - minsAgo * 60000); const dt = d.toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); return (minsAgo < 60 ? ('vor ' + minsAgo + ' Min.') : ('vor ' + Math.floor(minsAgo / 60) + ' Std.')) + ' (' + dt + ' Uhr)'; })()
       });
     }
