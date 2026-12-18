@@ -6001,10 +6001,19 @@ function isAnyModalOpen() {
         const eAt = Number(c.expiresAt || (cAt > 0 ? cAt + 110 * 60000 : 0));
         if (eAt > 0 && now >= eAt) return;
         const rawNames = Array.isArray(c.members) ? c.members : [];
+        const roomElapsed = cAt > 0 ? (now - cAt) : 9999999;
+        let cSeed = 7;
+        for (let ci = 0; ci < code.length; ci++) cSeed = (cSeed * 31 + code.charCodeAt(ci)) & 0x7fffffff;
         const names = [];
+        let pIdx = 0;
         rawNames.forEach(n => {
           const low = String(n).toLowerCase();
-          if (low && !usedMembers.has(low)) { usedMembers.add(low); names.push(n); }
+          if (!low || usedMembers.has(low)) return;
+          usedMembers.add(low);
+          const posIdx = pIdx++;
+          const delayMs = posIdx === 0 ? 0 : (posIdx === 1 ? 35000 + ((cSeed * 17) % 55) * 1000 : (posIdx === 2 ? 120000 + ((cSeed * 31) % 120) * 1000 : 250000 + ((cSeed * 47 + posIdx * 19) % 150) * 1000));
+          if (roomElapsed < delayMs) return;
+          names.push(n);
         });
         if (names.length === 0) return;
         const members = {};
@@ -6047,17 +6056,23 @@ function isAnyModalOpen() {
         const aPool = gPool.length >= 2 ? gPool : sourcePool;
         const base = ((slot * 7) + (rIdx * 13)) % aPool.length;
         const memberCount = Math.min(2 + ((slot + rIdx) % 3), aPool.length);
+        const slotElapsed = now - (slot * 85 * 60 * 1000);
+        const aSeed = (slot * 31 + rIdx * 17) & 0x7fffffff;
         const members = {};
         const names = [];
-        for (let mIdx = 0; mIdx < aPool.length && names.length < memberCount; mIdx++) {
+        let pickedIdx = 0;
+        for (let mIdx = 0; mIdx < aPool.length && pickedIdx < memberCount; mIdx++) {
           const uname = aPool[(base + mIdx) % aPool.length];
           const low = uname.toLowerCase();
           if (usedMembers.has(low)) continue;
           usedMembers.add(low);
+          const posIdx = pickedIdx++;
+          const delayMs = posIdx === 0 ? 0 : (posIdx === 1 ? 35000 + ((aSeed * 17) % 55) * 1000 : (posIdx === 2 ? 120000 + ((aSeed * 31) % 120) * 1000 : 250000 + ((aSeed * 47 + posIdx * 19) % 150) * 1000));
+          if (slotElapsed < delayMs) continue;
           names.push(uname);
           members['usr_' + low] = { name: uname, owner: names.length === 1 };
         }
-        if (names.length < 2) continue;
+        if (names.length < 1) continue;
         const subSlot = Math.floor(now / (55 * 60 * 1000));
         const altPool = AMBIENT_ROOM_TEMPLATES.filter(x => x.female === tpl.female);
         const curWatch = altPool.length > 0 ? altPool[(subSlot + rIdx * 2) % altPool.length] : tpl;
