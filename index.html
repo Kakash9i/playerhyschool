@@ -2244,6 +2244,10 @@
           </div>
           <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; align-items:center;">
             <select id="fake-room-title" class="form-control" style="font-size:12px; padding:7px 10px;">
+              <option value="RANDOM_ALL" selected>🎲 Zufällig (Film / Serie / Anime / Musik)</option>
+              <option value="RANDOM_MOVIE">🎬 Zufälliger Film</option>
+              <option value="RANDOM_TV">📺 Zufällige Serie / Anime</option>
+              <option value="RANDOM_MUSIC">🎵 Zufällige Musik</option>
               <option value="Interstellar|movie|/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg">Film: Interstellar</option>
               <option value="The Dark Knight|movie|/qJ2tW6WMUDux911r6m7haRef0WH.jpg">Film: The Dark Knight</option>
               <option value="Dune: Part Two|movie|/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg">Film: Dune: Part Two</option>
@@ -5732,9 +5736,75 @@ function isAnyModalOpen() {
     try {
       const rawName = (document.getElementById('fake-room-name')?.value || '').trim();
       const gender = document.getElementById('fake-room-gender')?.value || 'male';
-      const titleVal = document.getElementById('fake-room-title')?.value || 'Interstellar|movie|/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg';
+      const titleVal = document.getElementById('fake-room-title')?.value || 'RANDOM_ALL';
       const size = Math.max(2, Math.min(4, parseInt(document.getElementById('fake-room-size')?.value || '3', 10) || 3));
-      const [watchTitle, kind, poster] = titleVal.split('|');
+      const RANDOM_ROOM_MEDIA_POOL = [
+        // Male / Mixed Movies
+        { t: 'Interstellar', k: 'movie', p: '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg', g: 'm' },
+        { t: 'The Dark Knight', k: 'movie', p: '/qJ2tW6WMUDux911r6m7haRef0WH.jpg', g: 'm' },
+        { t: 'Dune: Part Two', k: 'movie', p: '/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg', g: 'a' },
+        { t: 'John Wick: Kapitel 4', k: 'movie', p: '/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg', g: 'm' },
+        { t: 'Inception', k: 'movie', p: '/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg', g: 'a' },
+        { t: 'Gladiator', k: 'movie', p: '/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg', g: 'm' },
+        { t: 'Oppenheimer', k: 'movie', p: '/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg', g: 'a' },
+        { t: 'Deadpool & Wolverine', k: 'movie', p: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg', g: 'm' },
+        { t: 'The Batman', k: 'movie', p: '/74xTEgt7R36Fpooo50r9T25onhq.jpg', g: 'm' },
+        { t: 'Spider-Man: No Way Home', k: 'movie', p: '/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', g: 'a' },
+        { t: 'Avatar: The Way of Water', k: 'movie', p: '/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg', g: 'a' },
+        { t: 'Top Gun: Maverick', k: 'movie', p: '/62HCnUTziyWcpDaBO2i1DX17ljH.jpg', g: 'm' },
+        // Female / Mixed Movies
+        { t: 'Wie ein einziger Tag', k: 'movie', p: '/aCcCUq9yp1O6flJsmHiEK8nPd3x.jpg', g: 'f' },
+        { t: 'Culpa Mia - Meine Schuld', k: 'movie', p: '/slzaPwGjl1eejJQYDVykq3UWK9M.jpg', g: 'f' },
+        { t: 'Wo die Lüge hinfällt', k: 'movie', p: '/32jmch2pm204dBWWPikRXrHUzd2.jpg', g: 'f' },
+        { t: 'Gone Girl - Das perfekte Opfer', k: 'movie', p: '/r58gYlPtzeTtGYqUiihQEt7N4iu.jpg', g: 'f' },
+        { t: 'Shutter Island', k: 'movie', p: '/mm07ImVjMcrBFhcepmy63toBfax.jpg', g: 'a' },
+        { t: 'Knives Out', k: 'movie', p: '/ftCASOlSQ6QtjS3TIJB7xXHW5H9.jpg', g: 'f' },
+        { t: 'Titanic', k: 'movie', p: '/MlnPG3oxhfmuiDwcoeElQWui9m.jpg', g: 'f' },
+        // Series & Anime
+        { t: 'Breaking Bad', k: 'tv', p: '/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg', g: 'm' },
+        { t: 'The Boys', k: 'tv', p: '/2zmTngn1tYC1AvfnrFLhxeD82hz.jpg', g: 'm' },
+        { t: 'Solo Leveling', k: 'tv', p: '/geCRueV3ElhRTr0xtJuEWJt6dJ1.jpg', g: 'm' },
+        { t: 'Attack on Titan', k: 'tv', p: '/hTP1DtLGFamjfu8WqjnuQdP1n4i.jpg', g: 'a' },
+        { t: 'Jujutsu Kaisen', k: 'tv', p: '/fHpKWq9ayzSk8nSwqRuaAUemRKh.jpg', g: 'm' },
+        { t: 'Demon Slayer', k: 'tv', p: '/xUfRZu2mi8jH6SzQEJGP6tjBuYj.jpg', g: 'a' },
+        { t: 'One Piece', k: 'tv', p: '/cMD9Ygz11zjJzAovURpO75Qg7rT.jpg', g: 'm' },
+        { t: 'Stranger Things', k: 'tv', p: '/49WJfeN0moxb9IPfGn8AIqMGskD.jpg', g: 'a' },
+        { t: 'The Last of Us', k: 'tv', p: '/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg', g: 'a' },
+        { t: 'Haus des Geldes', k: 'tv', p: '/zrH05iVfTOYFcIAemtT0LSd1hEP.jpg', g: 'a' },
+        { t: 'Bridgerton', k: 'tv', p: '/pUCGS3E0L5wzOR2nxzjWSumFfax.jpg', g: 'f' },
+        { t: 'You – Du wirst mich lieben', k: 'tv', p: '/oANi0vEE92nuijiZQgPZ88FSxqQ.jpg', g: 'f' },
+        { t: 'Euphoria', k: 'tv', p: '/aJrG7OkoTMPWG5c8opz8a93AZPY.jpg', g: 'f' },
+        { t: 'Peaky Blinders', k: 'tv', p: '/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg', g: 'a' },
+        { t: 'Sherlock', k: 'tv', p: '/zfyMumujcUp4xFAgXNfdDe0yIac.jpg', g: 'f' },
+        // Music
+        { t: 'Apache 207 — Roller', k: 'music', p: '', g: 'm' },
+        { t: 'RAF Camora — Ohne mein Team', k: 'music', p: '', g: 'm' },
+        { t: 'Pashanim — Airwaves', k: 'music', p: '', g: 'm' },
+        { t: 'Travis Scott — FE!N', k: 'music', p: '', g: 'm' },
+        { t: 'Luciano — Beautiful Girl', k: 'music', p: '', g: 'm' },
+        { t: 'Lady Gaga & Bruno Mars — Die With A Smile', k: 'music', p: '', g: 'f' },
+        { t: 'Nina Chuba — Wildberry Lillet', k: 'music', p: '', g: 'f' },
+        { t: 'Billie Eilish — Birds of a Feather', k: 'music', p: '', g: 'f' },
+        { t: 'Ayliva — Bei Nacht', k: 'music', p: '', g: 'f' },
+        { t: 'The Weeknd — Blinding Lights', k: 'music', p: '', g: 'a' }
+      ];
+      let watchTitle = 'Interstellar', kind = 'movie', poster = '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg';
+      if (titleVal.startsWith('RANDOM_')) {
+        let cand = RANDOM_ROOM_MEDIA_POOL.filter(x => {
+          if (gender === 'female') return x.g === 'f' || x.g === 'a';
+          if (gender === 'male') return x.g === 'm' || x.g === 'a';
+          return true;
+        });
+        if (titleVal === 'RANDOM_MOVIE') cand = cand.filter(x => x.k === 'movie');
+        else if (titleVal === 'RANDOM_TV') cand = cand.filter(x => x.k === 'tv');
+        else if (titleVal === 'RANDOM_MUSIC') cand = cand.filter(x => x.k === 'music');
+        const picked = cand[Math.floor(Math.random() * cand.length)] || RANDOM_ROOM_MEDIA_POOL[0];
+        watchTitle = picked.t;
+        kind = picked.k;
+        poster = picked.p;
+      } else {
+        [watchTitle, kind, poster] = titleVal.split('|');
+      }
       const fallbackNames = ['1323', 'film', 'chill', 'abend', 'asdf', 'kino'];
       const roomName = rawName || fallbackNames[Math.floor(Math.random() * fallbackNames.length)];
       // Prefer currently Online fake users so closing the room leaves them naturally online!
@@ -5803,7 +5873,7 @@ function isAnyModalOpen() {
 
       // 1. Custom admin-created fake rooms
       Object.entries(custom || {}).forEach(([code, c]) => {
-        if (!c || typeof c !== 'object' || (closed && closed[code] === true)) return;
+        if (!c || typeof c !== 'object' || Boolean(closed && closed[code])) return;
         const names = Array.isArray(c.members) ? c.members : [];
         if (names.length === 0) return;
         const members = {};
@@ -5832,7 +5902,7 @@ function isAnyModalOpen() {
       ]);
       for (let rIdx = 0; rIdx < roomCount; rIdx++) {
         const code = 'HP-' + (1000 + ((slot * 7919 + rIdx * 313) % 9000));
-        if (closed && closed[code] === true) continue;
+        if (closed && closed[code]) continue;
         const tpl = AMBIENT_ROOM_TEMPLATES[(slot * 3 + rIdx * 5) % AMBIENT_ROOM_TEMPLATES.length];
         if (existingTitles.has(tpl.name.toLowerCase())) continue;
         const gPool = tpl.female ? AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
@@ -5869,6 +5939,7 @@ function isAnyModalOpen() {
       const realData = (res.ok ? await res.json() : null) || {};
       const ambData = await fetchAmbientPartiesForAdmin(realData);
       const data = Object.assign({}, realData, ambData);
+      window._lastLoadedPartiesData = data;
       if (!data || typeof data !== 'object' || Object.keys(data).length === 0) {
         box.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:26px;">Aktuell sind keine Watch-Party-Räume offen.</div>';
         return;
@@ -5919,7 +5990,7 @@ function isAnyModalOpen() {
         return '<div style="background:#12131c; border:1px solid var(--card-border); border-radius:12px; padding:12px 14px; margin-bottom:10px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">' +
             '<div>' +
-              '<div style="font-weight:800; font-size:14px; color:#fff;">🎉 ' + escapeHtml(r.title || code) + ' <span style="font-size:11px; color:#facc15;">(Code: ' + escapeHtml(code) + ')</span></div>' +
+              '<div style="font-weight:800; font-size:14px; color:#fff;">🎉 ' + escapeHtml(r.title || 'Watch-Party') + (isModMode() ? '' : ' <span style="font-size:11px; color:#facc15;">(Code: ' + escapeHtml(code) + ')</span>') + '</div>' +
               '<div style="font-size:11.5px; color:#4ade80; margin-top:2px;">Host: <b style="color:#fff;">' + escapeHtml(hostName) + '</b> • ' + escapeHtml(watching) + '</div>' +
             '</div>' +
             '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
@@ -5935,11 +6006,18 @@ function isAnyModalOpen() {
   }
 
   async function adminClosePartyRoom(code) {
-    if (!confirm('Watch-Party-Raum "' + code + '" wirklich sofort schließen?')) return;
+    const _rObj = window._lastLoadedPartiesData && window._lastLoadedPartiesData[code]; const _rLabel = isModMode() ? ((_rObj && _rObj.title) ? _rObj.title : 'Watch-Party') : code; if (!confirm('Watch-Party-Raum "' + _rLabel + '" wirklich sofort schließen?')) return;
     try {
       await fetch(FIREBASE_URL + '/watch_parties/' + encodeURIComponent(code) + '.json', { method: 'DELETE' });
       if (String(code).startsWith('HP-')) {
-        await fetch(FIREBASE_URL + '/config/closed_ambient_parties/' + encodeURIComponent(code) + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true' });
+        const cachedRoom = window._lastLoadedPartiesData && window._lastLoadedPartiesData[code];
+        const mObj = (cachedRoom && cachedRoom.members && typeof cachedRoom.members === 'object') ? cachedRoom.members : {};
+        const memberNames = Object.entries(mObj).map(([mk, mv]) => (mv && typeof mv === 'object' && mv.name) ? String(mv.name) : mk).filter(Boolean);
+        await fetch(FIREBASE_URL + '/config/closed_ambient_parties/' + encodeURIComponent(code) + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ closedAt: Date.now(), members: memberNames })
+        });
         await fetch(FIREBASE_URL + '/config/custom_ambient_parties/' + encodeURIComponent(code) + '.json', { method: 'DELETE' });
       }
       await logActivity(loggedInStaffName, 'hat Watch-Party-Raum "' + code + '" geschlossen.');
