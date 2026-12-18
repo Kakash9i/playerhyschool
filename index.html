@@ -1840,7 +1840,6 @@
           <button type="button" class="nav-pill" id="btn-open-licenses" onclick="openLicensesModal()"><span>🔑</span> Keys</button>
           <button type="button" class="nav-pill" id="btn-open-updater" onclick="openUpdateModal()"><span>🚀</span> Updater</button>
           <button type="button" class="nav-pill" id="btn-open-shop-settings" onclick="openShopModal()"><span>🛒</span> Shop</button>
-          <button type="button" class="nav-pill" id="btn-open-fake-online" onclick="openFakeOnlineModal()" title="Fake-Online-User für Party-Optik steuern"><span>👥</span> Optik</button>
         </nav>
 
         <div class="nav-actions">
@@ -1848,6 +1847,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Neuer Kunde
           </button>
+          <button type="button" class="nav-pill" id="btn-optik-quick" onclick="openFakeOnlineModal()" title="Party-Optik: Fake-Online-User einstellen" style="border:1px solid rgba(250,204,21,0.38); color:#facc15; background:rgba(250,204,21,0.1); padding:6px 10px; flex-shrink:0;"><span>👥</span> Optik</button>
           <button type="button" class="nav-icon-btn" id="btn-refresh-users" onclick="loadUsers(true)" title="Aktualisieren / Sync">🔄</button>
           <button type="button" class="nav-icon-btn danger" id="btn-logout" onclick="doLogout()" title="Abmelden">🚪</button>
         </div>
@@ -5826,7 +5826,7 @@ function isAnyModalOpen() {
     if (listEl) listEl.innerHTML = '<div style="text-align:center; color:#a1a1aa; padding:34px;">⏳ Lade Kategorien aus Firebase...</div>';
 
     const modal = document.getElementById('admin-categories-modal');
-    if (modal) modal.classList.add('active');
+    if (modal) modal.classList.add('open');
 
     try {
       const [availRes, syncRes] = await Promise.all([
@@ -5853,7 +5853,7 @@ function isAnyModalOpen() {
 
   function closeAdminCategoriesModal() {
     const modal = document.getElementById('admin-categories-modal');
-    if (modal) modal.classList.remove('active');
+    if (modal) modal.classList.remove('open');
   }
 
   function isAdminCatHidden(item) {
@@ -6006,7 +6006,7 @@ function isAnyModalOpen() {
   // ── FAKE ONLINE USER OPTIK CONTROL ──
   async function openFakeOnlineModal() {
     const modal = document.getElementById('fake-online-modal');
-    if (modal) modal.classList.add('active');
+    if (modal) modal.classList.add('open');
     try {
       const res = await fetch(FIREBASE_URL + '/config/fake_online.json?t=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
@@ -6027,7 +6027,7 @@ function isAnyModalOpen() {
 
   function closeFakeOnlineModal() {
     const modal = document.getElementById('fake-online-modal');
-    if (modal) modal.classList.remove('active');
+    if (modal) modal.classList.remove('open');
   }
 
   async function saveFakeOnlineSettings() {
