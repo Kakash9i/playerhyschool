@@ -3506,17 +3506,14 @@ function isAnyModalOpen() {
     return v;
   }
 
-  function computeDynamicFakeOnline(maxCount, nowMs) {
-    if (!maxCount || maxCount <= 0) return 0;
-    const daySeed = Math.floor(nowMs / (24 * 60 * 60 * 1000));
-    const slot45 = Math.floor(nowMs / (45 * 60 * 1000));
-    const hour = new Date(nowMs).getHours();
+  function _slotTargetRaw(maxCount, slot45) {
+    const slotMs = slot45 * 45 * 60 * 1000;
+    const daySeed = Math.floor(slotMs / (24 * 60 * 60 * 1000));
+    const hour = new Date(slotMs).getHours();
 
-    // Daily mood: ~20% quiet days, ~20% chill days, ~40% normal, ~20% busy
     const dayRoll = _mix31(daySeed * 37 + 11) % 10;
     const dayMult = dayRoll < 2 ? 0.34 : (dayRoll < 4 ? 0.56 : (dayRoll < 8 ? 0.80 : 1.0));
 
-    // Unpredictable 45-min wave + 18% chance of spontaneous quiet dip (even at 17-18h!)
     const waveRaw = (_mix31(slot45 * 73 + daySeed * 19) % 100) / 100.0;
     const dipRoll = _mix31(slot45 * 131 + daySeed * 7) % 100;
     const dipMult = dipRoll < 18 ? 0.36 : 1.0;
@@ -3527,20 +3524,29 @@ function isAnyModalOpen() {
     else if (hour >= 12 && hour < 18) hourBase = 0.20 + (waveRaw * 0.62);
     else hourBase = 0.35 + (waveRaw * 0.65);
 
-    const rawTarget = Math.round(maxCount * hourBase * dayMult * dipMult);
+    return maxCount * hourBase * dayMult * dipMult;
+  }
+
+  function computeDynamicFakeOnline(maxCount, nowMs) {
+    if (!maxCount || maxCount <= 0) return 0;
+    const slotMs = 45 * 60 * 1000;
+    const slot45 = Math.floor(nowMs / slotMs);
+    const frac = (nowMs % slotMs) / slotMs;
+    const cur = _slotTargetRaw(maxCount, slot45);
+    const nxt = _slotTargetRaw(maxCount, slot45 + 1);
+    const smooth = cur + (nxt - cur) * frac;
     const minFloor = maxCount >= 2 ? 1 : maxCount;
-    return Math.max(minFloor, Math.min(maxCount, rawTarget));
+    return Math.max(minFloor, Math.min(maxCount, Math.round(smooth)));
   }
 
   function getShuffledAmbientIndices(nowMs) {
-    const daySeed = Math.floor(nowMs / (24 * 60 * 60 * 1000));
-    const block3h = Math.floor(nowMs / (3 * 60 * 60 * 1000));
-    const slot45 = Math.floor(nowMs / (45 * 60 * 1000));
+    const shiftMs = 4 * 60 * 60 * 1000;
     const arr = [];
     for (let idx = 0; idx < AMBIENT_POOL_NAMES_60.length; idx++) {
-      const s1 = _mix31((idx + 1) * 7919 + block3h * 104729 + daySeed * 15485863);
-      const s2 = _mix31((idx + 1) * 3571 + slot45 * 6133) >>> 2;
-      arr.push({ score: (s1 ^ s2) & 0x7fffffff, idx });
+      const personalPhase = ((idx * 19 + 7) % 240) * 60 * 1000;
+      const userShift = Math.floor((nowMs + personalPhase) / shiftMs);
+      const score = _mix31((idx + 1) * 7919 + userShift * 104729 + 31337);
+      arr.push({ score, idx });
     }
     arr.sort((a, b) => a.score - b.score);
     return arr.map(x => x.idx);
@@ -6031,10 +6037,14 @@ function isAnyModalOpen() {
         if (closed && closed[code]) continue;
         const tpl = AMBIENT_ROOM_TEMPLATES[(slot * 3 + rIdx * 5) % AMBIENT_ROOM_TEMPLATES.length];
         if (existingTitles.has(tpl.name.toLowerCase())) continue;
-        const gPool = (tpl.female ? AMBIENT_POOL_NAMES_60.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : AMBIENT_POOL_NAMES_60.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()))).filter(n => !usedMembers.has(n.toLowerCase()));
-        const freeAll = AMBIENT_POOL_NAMES_60.filter(n => !usedMembers.has(n.toLowerCase()));
-        const aPool = gPool.length >= 2 ? gPool : freeAll;
-        if (aPool.length < 2) continue;
+        const maxCnt = Math.max(0, Math.min(60, Number((cfg && cfg.count) ?? 16)));
+        const onTarget = computeDynamicFakeOnline(maxCnt, now);
+        const onlineNames = getShuffledAmbientIndices(now).slice(0, onTarget).map(i => AMBIENT_POOL_NAMES_60[i]).filter(n => !usedMembers.has(n.toLowerCase()));
+        const freeFallback = AMBIENT_POOL_NAMES_60.filter(n => !usedMembers.has(n.toLowerCase()));
+        const sourcePool = onlineNames.length >= 2 ? onlineNames : freeFallback;
+        if (sourcePool.length < 2) continue;
+        const gPool = tpl.female ? sourcePool.filter(n => FEMALE_AMBIENT_SET.has(n.toLowerCase())) : sourcePool.filter(n => !FEMALE_AMBIENT_SET.has(n.toLowerCase()));
+        const aPool = gPool.length >= 2 ? gPool : sourcePool;
         const base = ((slot * 7) + (rIdx * 13)) % aPool.length;
         const memberCount = Math.min(2 + ((slot + rIdx) % 3), aPool.length);
         const members = {};
@@ -6048,12 +6058,15 @@ function isAnyModalOpen() {
           members['usr_' + low] = { name: uname, owner: names.length === 1 };
         }
         if (names.length < 2) continue;
+        const subSlot = Math.floor(now / (55 * 60 * 1000));
+        const altPool = AMBIENT_ROOM_TEMPLATES.filter(x => x.female === tpl.female);
+        const curWatch = altPool.length > 0 ? altPool[(subSlot + rIdx * 2) % altPool.length] : tpl;
         out[code] = {
           title: tpl.name,
           host: names[0],
           members,
-          watch_state: tpl.kind === 'music' ? { song: { title: tpl.watchTitle } } : { media: { title: tpl.watchTitle } },
-          chat: buildNaturalPartyChat(names, tpl.kind, tpl.female, slot + rIdx, now),
+          watch_state: curWatch.kind === 'music' ? { song: { title: curWatch.watchTitle } } : { media: { title: curWatch.watchTitle } },
+          chat: buildNaturalPartyChat(names, curWatch.kind, tpl.female, slot * 13 + rIdx * 7, now),
           _ambient: true
         };
       }
